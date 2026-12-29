@@ -115,6 +115,7 @@ export function surroundings(app: App, note: TFile): Omit<TreeProps, 'store'> {
     onTell: (text) => new Notice(text, 15_000),
     onMenu: showMenu,
     loadOthers: () => loadOthers(app, note),
+    isMac: Platform.isMacOS,
   };
 }
 

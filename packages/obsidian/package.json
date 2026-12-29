@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/main.ts src/styles.css --bundle --external:obsidian --format=cjs --target=es2022 --jsx=automatic --loader:.woff2=dataurl --define:process.env.NODE_ENV='\"production\"' --minify --outdir=dist && cp manifest.json dist/"
+    "build": "node build.mjs"
   },
   "dependencies": {
     "@ltp/canvas": "0.0.0",

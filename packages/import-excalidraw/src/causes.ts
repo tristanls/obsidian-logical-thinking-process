@@ -7,7 +7,8 @@ import type { GroupMark } from './marks.ts';
 
 /** An arrow or a mark that is left out of the causes, for the author to settle. */
 export interface Misfit {
-  shape: Arrow['id'] | GroupMark['id'];
+  /** The ID of the arrow or mark. */
+  shape: string;
   why: Extract<Applied, { ok: false }>['refused'] | 'too few causes' | 'several effects' | 'overlap';
 }
 

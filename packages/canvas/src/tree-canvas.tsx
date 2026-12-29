@@ -1,7 +1,7 @@
 import { Controls as ViewControls, getViewportForBounds, Panel, ReactFlow, ViewportPortal } from '@xyflow/react';
 import type { Node, OnEdgesChange, OnNodeDrag, OnNodesChange, ReactFlowInstance, Viewport } from '@xyflow/react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import type { MouseEvent, PointerEvent } from 'react';
+import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react';
 import { equal, loops, stateOf } from '@ltp/engine';
 import type { Edit, Entity, Id, Role, Store, TreeKind } from '@ltp/engine';
 import type { Actions } from './actions.ts';
@@ -53,7 +53,7 @@ import { roleOfNew } from './writing.ts';
 
 /** A choice in the menu that a right click opens. */
 export interface MenuItem extends Pick<Choice, 'title' | 'section' | 'isChecked'> {
-  choose(): void;
+  choose: () => void;
 }
 
 export interface TreeProps {
@@ -67,11 +67,13 @@ export interface TreeProps {
   /** Tells the author what has no place in the drawing, such as an edit that was lost. */
   onTell: (text: string) => void;
   /** Shows a menu where the author clicked; items of one section belong together. */
-  onMenu: (items: MenuItem[], event: globalThis.MouseEvent) => void;
+  onMenu: (items: MenuItem[], event: MouseEvent) => void;
   /** Reads the other trees anew, for the questions that depend on them. */
   loadOthers?: (() => Promise<Others>) | undefined;
   /** Shows the tree without a way to change it. */
   isReadOnly?: boolean;
+  /** Whether shortcuts use Cmd instead of Ctrl, as on every device by Apple. */
+  isMac: boolean;
   /** Shows the whole tree as a picture that nothing in it responds to, as high as its width asks for unless the page says otherwise. */
   isStill?: boolean;
 }
@@ -127,7 +129,7 @@ function planeOf(shape: Shape): number {
 }
 
 /** Shows a tree and changes it by running edits in its store; selection, typing and dragging are held here. */
-export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, onMenu, loadOthers, isStill = false, isReadOnly = isStill, picking, controls }: TreeProps & { id: string; picking?: Picking; controls: Controls }) {
+export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, onMenu, loadOthers, isMac, isStill = false, isReadOnly = isStill, picking, controls }: TreeProps & { id: string; picking?: Picking; controls: Controls }) {
   const subscribe = useCallback((changed: () => void) => store.subscribe(changed), [store]);
   const tree = useSyncExternalStore(subscribe, () => store.tree);
   const confirmed = useSyncExternalStore(subscribe, () => store.confirmed);
@@ -199,8 +201,8 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
   };
   useEffect(() => {
     if (told === undefined) return undefined;
-    const timer = setTimeout(() => setTold(undefined), TOLD);
-    return () => clearTimeout(timer);
+    const timer = window.setTimeout(() => setTold(undefined), TOLD);
+    return () => window.clearTimeout(timer);
   }, [told]);
 
   const run = (edit: Edit): boolean => {
@@ -497,7 +499,7 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
     if (held.kind === 'end') return reconnect(tree, held.cause, held.end, over);
     return over.kind === 'entity' && over.id === held.from ? undefined : connect(tree, held.from, over, newId);
   };
-  const hold = (event: PointerEvent, held: Held) => {
+  const hold = (event: ReactPointerEvent, held: Held) => {
     if (event.button !== 0 || isReadOnly) return;
     // Neither a drag of the box nor a selection may start, but an open text box is to close.
     event.preventDefault();
@@ -512,11 +514,11 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
       letGo.current = undefined;
       setArrow(undefined);
     };
-    const move = ({ clientX: x, clientY: y }: globalThis.PointerEvent) => {
+    const move = ({ clientX: x, clientY: y }: PointerEvent) => {
       isMoving ||= Math.hypot(x - from.x, y - from.y) > HOLD;
       if (isMoving) follow({ x, y }, held);
     };
-    const release = ({ clientX: x, clientY: y }: globalThis.PointerEvent) => {
+    const release = ({ clientX: x, clientY: y }: PointerEvent) => {
       letGo.current?.();
       if (isMoving) drop({ x, y }, held);
     };
@@ -627,7 +629,7 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
   };
   const press = (event: KeyboardEvent): boolean => {
     const target = event.target as Partial<Element> | null;
-    const asked = target?.closest?.('.ltp-editor') && !event.isComposing ? askedWhileTyping(event, isMac()) : undefined;
+    const asked = target?.closest?.('.ltp-editor') && !event.isComposing ? askedWhileTyping(event, isMac) : undefined;
     if (asked !== undefined) {
       finish();
       // A text that lost its place is offered again, and the search would take the focus from it.
@@ -636,7 +638,7 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
     }
     if (target?.closest?.('input, textarea, select, [contenteditable="true"]')) return false;
     if (target?.closest?.('button') && (event.key === 'Enter' || event.key === ' ')) return false;
-    const command = commandOf(event, isMac());
+    const command = commandOf(event, isMac);
     if (command === undefined || (isReadOnly && !VIEWING.includes(command.kind))) return false;
     return carry(command);
   };
@@ -786,7 +788,7 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
     const boxes = moved.flatMap(({ id, position, data: { shape } }) => ('of' in shape && !shape.seat?.isCopy ? [{ id, of: shape.of, ...position }] : []));
     const isMoved = new Set(boxes.map(({ id }) => id));
     // An obstacle goes along with the box that it overlaps, or else it could change to another corner.
-    const along = drawing.shapes.filter((shape): shape is Placed => 'seat' in shape && !shape.seat!.isCopy && !isMoved.has(shape.id) && shape.seat!.on.some((id) => isMoved.has(id)));
+    const along = drawing.shapes.filter((shape): shape is Placed => 'seat' in shape && !shape.seat.isCopy && !isMoved.has(shape.id) && shape.seat.on.some((id) => isMoved.has(id)));
     moveBoxes([...boxes, ...along.map(({ id, of, x, y }) => ({ id, of, x, y }))]);
   };
   const moveBoxes = (boxes: readonly { id: string; of: Id; x: number; y: number }[]): boolean => {
@@ -813,7 +815,7 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
     if (lines.length > 0) tell(lines.join(' '));
   };
 
-  const onDoubleClick = (event: MouseEvent) => {
+  const onDoubleClick = (event: ReactMouseEvent) => {
     if (isReadOnly || tool !== 'select' || !(event.target as Element).classList.contains('react-flow__pane')) return;
     createAt({ x: event.clientX, y: event.clientY });
   };
@@ -850,7 +852,7 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
   const askedId = asked && ('reserve' in asked ? asked.reserve : 'relate' in asked ? asked.relate : undefined);
   const askedAbout = tree.entities.find(({ id }) => id === askedId);
   const named = asked && 'system' in asked ? tree.entities.filter(({ id }) => asked.system.includes(id)) : [];
-  const onContextMenu = (event: MouseEvent) => {
+  const onContextMenu = (event: ReactMouseEvent) => {
     const target = event.target as Element;
     if (!isEditable || target.closest('.react-flow__panel, textarea')) return;
     const at = { x: event.clientX, y: event.clientY };
@@ -876,11 +878,11 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
     onMenu(choices.map((choice) => ({ ...choice, choose: () => choose(choice, at, part && 'shape' in part ? part.shape : undefined) })), event.nativeEvent);
   };
   /** With the arrow tool, an arrow starts anywhere on an entity. */
-  const onPointerDown = (event: PointerEvent) => {
+  const onPointerDown = (event: ReactPointerEvent) => {
     // The panel may turn to another entity before its field says that it was left.
     if ((event.target as Element).closest('.ltp-details, .ltp-system') === null) keepDetails();
     // On a Mac this is a right click, although it says that the left button is down.
-    if (event.button === 0 && event.ctrlKey && isMac()) return event.stopPropagation();
+    if (event.button === 0 && event.ctrlKey && isMac) return event.stopPropagation();
     if (tool !== 'arrow') return;
     const part = partUnder(container.current!, drawing, { x: event.clientX, y: event.clientY });
     if (part?.kind !== 'entity') return;
@@ -910,7 +912,7 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
         if (isEditable && 'of' in shape) editText({ kind: shape.kind, id: shape.of, shape: shape.id });
       }}
       {...(picking && {
-        onNodeClick: ({ target }: MouseEvent, { data: { shape } }: ShapeNode) => {
+        onNodeClick: ({ target }: ReactMouseEvent, { data: { shape } }: ShapeNode) => {
           if (shape.kind === 'entity' && (target as Element).closest('button, .ltp-notes') === null) picking.onPick(shape.of);
         },
         fitViewOptions: { nodes: [...selection].map((id) => ({ id })), maxZoom: PICKING_ZOOM },
@@ -1227,5 +1229,3 @@ function useKept<Item extends { id: string }>(items: Item[]): Item[] {
 }
 
 const newId = (): Id => crypto.randomUUID();
-
-const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform);

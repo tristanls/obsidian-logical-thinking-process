@@ -10,7 +10,7 @@ import { QUESTIONS } from './words.ts';
 /** The other trees, as seen from the current state of this one. */
 export type Others = (tree: Tree) => OtherTrees & {
   /** What a link in this tree calls the file of another. */
-  nameOf(other: Tree): string;
+  nameOf: (other: Tree) => string;
 };
 
 /** What every list and every page of the phone shows a part of. */

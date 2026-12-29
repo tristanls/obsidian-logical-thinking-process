@@ -7,8 +7,8 @@ import type { GroupMark } from './marks.ts';
 
 export interface Attached {
   tree: Tree;
-  /** The texts and lines that say nothing about any entity and are no note, for the author to settle. */
-  left: (Text['id'] | Mark['id'])[];
+  /** The IDs of the texts and lines that say nothing about any entity and are no note, for the author to settle. */
+  left: string[];
 }
 
 const CRITICAL_CAUSE = '(Critical Cause)';

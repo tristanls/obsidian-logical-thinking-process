@@ -63,7 +63,7 @@ export interface OtherTrees {
    * The tree in the file that a relation in `from` names, or `undefined` if that is not known.
    * For the file of the tree in question it returns that same object.
    */
-  find(file: string, from: Tree): Tree | undefined;
+  find: (file: string, from: Tree) => Tree | undefined;
 }
 
 const MANY_CRITICAL_CAUSES = 5;

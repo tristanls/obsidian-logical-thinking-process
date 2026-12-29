@@ -38,5 +38,5 @@ export function restore(tree: Tree, drawing: Drawing, heights: ReadonlyMap<strin
     ...brokenBy(tree, entity).flatMap(({ link }) => placeOfInjection(drawing, heights, link.on.id) ?? []),
     freePlace(drawing, heights, { x: middle.x - BOX_WIDTH / 2, y: middle.y - HEIGHT / 2 }, 'right'),
   ];
-  return { name: 'restoreEntity', args: { entity, at: { id: newId(), ...at! } } };
+  return { name: 'restoreEntity', args: { entity, at: { id: newId(), ...at } } };
 }

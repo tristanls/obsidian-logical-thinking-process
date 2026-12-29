@@ -22,10 +22,11 @@ export type Refusal =
   | 'not allowed';
 
 /** Thrown by an edit that cannot run; the whole edit is then skipped. */
-export class Refused {
+export class Refused extends Error {
   readonly reason: Refusal;
 
   constructor(reason: Refusal) {
+    super(reason);
     this.reason = reason;
   }
 }
