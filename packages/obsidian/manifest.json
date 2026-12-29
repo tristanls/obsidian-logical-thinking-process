@@ -1,0 +1,9 @@
+{
+  "id": "logical-thinking-process",
+  "name": "Logical Thinking Process",
+  "version": "1.0.0",
+  "minAppVersion": "1.8.0",
+  "description": "Edit the trees of Dettmer's Logical Thinking Process.",
+  "author": "Tristan Slominski",
+  "isDesktopOnly": false
+}

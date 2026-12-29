@@ -1,0 +1,17 @@
+@import '../../canvas/src/canvas.css';
+
+.workspace-leaf-content[data-type='ltp-tree'] .view-content { padding: 0; overflow: hidden; }
+/* Obsidian shows every aria-label as a tooltip, which would cover what is being typed or read; only signs need one. */
+.ltp-canvas { width: 100%; height: 100%; --no-tooltip: true; }
+.ltp-canvas button, .ltp-canvas svg[aria-label] { --no-tooltip: false; }
+.ltp-refused { padding: var(--size-4-8); }
+
+.ltp-embed { position: relative; }
+.ltp-embed > .ltp-canvas { height: auto; }
+.ltp-embed .ltp-still { max-height: min(var(--ltp-height) * 1px, 80vh); }
+.ltp-has-width { width: var(--ltp-asked-width); max-width: 100%; }
+.ltp-has-width .ltp-still { max-height: none; }
+.ltp-has-height .ltp-still { height: var(--ltp-asked-height) !important; max-height: none; aspect-ratio: auto; }
+/* On a canvas of Obsidian the author gives the box a size, and the canvas has a button of its own to open what is in it. */
+.canvas-node-content.ltp-embed :is(.ltp-canvas, .ltp-still) { height: 100% !important; max-height: none; aspect-ratio: auto; }
+.canvas-node-content.ltp-embed > .markdown-embed-link { display: none; }

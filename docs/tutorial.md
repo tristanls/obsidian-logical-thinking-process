@@ -1,0 +1,355 @@
+# Tutorial
+
+This tutorial follows a bakery whose cakes are not ready in time.
+Each step has a short recording that shows it in Obsidian.
+The labels at the bottom of a recording name the keys that are pressed; **Ctrl/Cmd** is Ctrl on Windows and Linux, and Cmd on a Mac.
+
+Install the plugin first, as the [README](../README.md#install) describes.
+The README also lists [every command and gesture](../README.md#use), including those for a phone.
+
+1. [Make a tree](#1-make-a-tree)
+2. [Build a Current Reality Tree](#2-build-a-current-reality-tree)
+3. [Find the way in a large tree](#3-find-the-way-in-a-large-tree)
+4. [Keep track of what is open](#4-keep-track-of-what-is-open)
+5. [Build the other trees](#5-build-the-other-trees)
+6. [Link the trees](#6-link-the-trees)
+7. [Import Excalidraw boards](#7-import-excalidraw-boards)
+
+## 1. Make a tree
+
+### Start a new tree
+
+1. Press Ctrl/Cmd+P to open the command palette.
+2. Type `new current` and press Enter to run **New Current Reality Tree**.
+
+The other kinds of trees have a command each: **New Goal Tree**, **New Evaporating Cloud**, **New Future Reality Tree** and **New Prerequisite Tree**.
+
+![A new tree is made from the command palette](tutorial/new-tree.gif)
+
+### Change between drawing and text
+
+A tree is an ordinary note, and the drawing is another view of it.
+
+- Click the note in the file list, or a link to it, to see the drawing.
+- Click **Open as note** at the top right to see the text.
+- Right-click the note in the file list and choose **Open as tree** to return to the drawing.
+
+Changes in the drawing are written to the note a second later.
+
+![A note opens as a tree, is shown as text and then as a tree again](tutorial/open-as-tree.gif)
+
+### Show a tree in another note
+
+1. Type `![[` and the name of the tree in any note, and press Enter.
+2. Move the cursor to another line to see the drawing.
+3. Double-click the drawing to open the tree.
+
+The drawing in the note follows every change of the tree.
+For a smaller one, write its width in pixels behind the name, as in `![[Goal Tree|400]]`.
+
+![A tree is embedded in a note and opened from there](tutorial/embed.gif)
+
+## 2. Build a Current Reality Tree
+
+A Current Reality Tree (CRT) starts from an undesirable effect (UDE) and leads down to its causes.
+
+### Add the undesirable effect
+
+1. Right-click the empty canvas and choose **New UDE**.
+2. Type what is wrong, as a full sentence.
+3. Press Ctrl/Cmd+Enter to finish.
+
+![A UDE is added from the right-click menu](tutorial/first-entity.gif)
+
+### Add another entity
+
+Double-click the empty canvas, type and press Ctrl/Cmd+Enter.
+The entity gets the next number by itself.
+
+![An entity is added with a double click](tutorial/add-entity.gif)
+
+### Draw an arrow
+
+Drag from the edge of the cause to its effect.
+The arrow reads: *if* cakes are finished after the promised time, *then* customers get their cakes late.
+
+![An arrow is drawn from the cause to the effect](tutorial/draw-arrow.gif)
+
+### Add causes with the keyboard
+
+Click an entity to select it, and then:
+
+- Ctrl/Cmd+Down adds a cause beneath it, already connected.
+- Ctrl/Cmd+Right adds another cause of the same effect.
+- Ctrl/Cmd+Up adds an effect above it.
+
+![Two causes are added with the arrow keys](tutorial/add-causes.gif)
+
+### Join causes that each contribute a part
+
+Separate arrows say that each cause is enough by itself.
+Here, the full oven and the slow decorating each make the cakes a little later.
+
+1. Click the first cause.
+2. Hold Shift and click the other one.
+3. Press `M`.
+
+**MAG** now says that each cause contributes a part of the effect.
+
+![Two causes are joined by MAG](tutorial/group-mag.gif)
+
+### Join causes that are needed together
+
+The oven is full only because of two things at once: most cakes are ordered for Saturday, *and* cakes are baked on the day of pickup.
+
+Select both causes and press Ctrl/Cmd+G.
+The oval across their arrows stands for AND: one of them alone would not cause the effect.
+
+To separate a group again, select it and press Ctrl/Cmd+Shift+G.
+
+![Two causes are joined by AND](tutorial/group-and.gif)
+
+### Change a text and move a box
+
+Double-click a text to change it.
+The old text is selected, so typing replaces it.
+
+Drag a box to move it; its arrows follow.
+
+![A text is replaced and the box is moved](tutorial/change-text.gif)
+
+### Mark a critical cause
+
+A critical cause is one to act on, because much follows from it and it can be changed.
+The bakery can decide when it bakes, but not when its customers want their cakes.
+
+Right-click the entity and choose **Critical cause**.
+The same menu sets the role and the state.
+
+![An entity is marked as a critical cause](tutorial/mark-cause.gif)
+
+### Close a loop
+
+Some effects feed their own causes.
+The late cakes make everyone hurry, cakes are spoiled and baked again, and that fills the oven even more.
+
+Draw the arrow from the last effect back to the first cause, as any other arrow.
+The loop now stands out: red with a minus because it makes things worse, or green with a plus if it makes them better.
+No line leads back down; the sign beneath the oven and the tab on the upper box name each other, and a click on either name goes there.
+
+![An arrow is drawn down to the first cause, and the loop is colored](tutorial/close-loop.gif)
+
+### Read a loop aloud
+
+1. Click `↻` on the sign.
+   The loop is read at the right, one step after another.
+2. To put the last step in other words, type them and press Enter.
+
+The sign now shows these words.
+
+![The loop is read aloud, and its last step gets words of its own](tutorial/word-loop.gif)
+
+### Remove an entity and bring it back
+
+1. Select the entity and press Delete.
+2. Choose what became of it, or leave **As it is**, and click **Archive**.
+
+A dashed box with its number stays where it was a cause.
+Ctrl/Cmd+Z undoes this, as it does every other change.
+
+![An entity is archived and brought back with undo](tutorial/remove-undo.gif)
+
+## 3. Find the way in a large tree
+
+### Move and zoom
+
+- Scroll to move the view, or drag with Space held down.
+- Scroll with Ctrl/Cmd held down to zoom.
+- Press Shift+1 to see the whole tree, and Shift+2 to see what is selected.
+
+![The view is moved, zoomed and fitted to the whole tree](tutorial/move-view.gif)
+
+### Search
+
+Press Ctrl/Cmd+F and type a word or a number.
+Enter goes to the next result.
+
+![A word is searched, and Enter goes from result to result](tutorial/search.gif)
+
+### Tidy a branch
+
+Right-click an entity and choose **Tidy this branch** to arrange everything beneath it.
+The entity itself stays where it is.
+
+![A scattered tree is arranged](tutorial/tidy.gif)
+
+## 4. Keep track of what is open
+
+### Write a note
+
+Select an entity and press `N`, or right-click it and choose **Add a note…**; then type and press Ctrl/Cmd+Enter.
+The pencil on the box shows that there is a note; click it to read the note.
+
+With several entities selected, the note is about all of them; with none, it stands by itself.
+For one that stands by itself, you can also right-click the empty canvas and choose **New note**.
+
+![A note is added to an entity and read](tutorial/add-note.gif)
+
+### Say that causes are missing
+
+Right-click an entity and choose **Causes not yet considered (?)**.
+The `?` stays in the drawing until the choice is made again or the `?` is deleted.
+
+![A question mark is added beneath an entity](tutorial/unknown-cause.gif)
+
+### Go through the questions
+
+Press `Q` for a list of what is unfinished or doubtful.
+
+1. Click a line to see the entities that it is about.
+2. Click an entity to select it in the drawing.
+3. If a doubt about the wording or the logic does not apply, click **Dismiss**.
+
+Unfinished work, such as a `?`, cannot be dismissed, only finished.
+
+![The questions are opened, and one of them is dismissed](tutorial/questions.gif)
+
+### Fill in the details
+
+Select an entity and press `I` for its reservations, owner, due date, links and relations to other trees.
+A reservation is a doubt about the entity that is still to be settled.
+Enter keeps what is typed.
+
+![A reservation and an owner are added](tutorial/details.gif)
+
+### Bring something back from the archive
+
+Press `E` for the entities that were taken off the drawing, with what became of them.
+**Restore** puts one back.
+It keeps its state, so an entity that was dropped is still dropped.
+
+![An archived entity is restored](tutorial/archive.gif)
+
+## 5. Build the other trees
+
+Adding, connecting, changing and finding entities works in every tree as chapters 2 to 4 show.
+Each kind of tree has its own roles, and AND, MAG and `?` exist only in a CRT and an FRT.
+This chapter shows what each of the others adds.
+
+### Goal Tree: what the system needs
+
+A Goal Tree leads from the goal to its critical success factors (CSF), and from those to their necessary conditions (NC).
+An arrow means that the upper entity requires the lower one, and everything that it requires is needed.
+
+1. Right-click the empty canvas and choose **New goal**.
+2. Add what it requires with Ctrl/Cmd+Down and Ctrl/Cmd+Right.
+3. Select the new entities, right-click one of them and choose **Critical success factor**.
+
+![Two critical success factors are added beneath a goal](tutorial/goal-tree.gif)
+
+Right-click an entity and choose **Met** once it is achieved.
+
+![A necessary condition is marked as met](tutorial/goal-met.gif)
+
+Press `S` to write down what is in the span of control, the sphere of influence and the external environment.
+
+![Names are added to the system definition](tutorial/goal-system.gif)
+
+### Evaporating Cloud: resolve a conflict
+
+An Evaporating Cloud shows two needs of one objective that seem to exclude each other.
+Fresh cakes seem to need baking on the day of pickup, and cakes in time seem to need baking before it.
+
+**New Evaporating Cloud** makes a note with all five boxes.
+Double-click each of them and type.
+
+![The boxes of a new cloud are filled in](tutorial/cloud-texts.gif)
+
+Every arrow, and the conflict itself, rests on assumptions.
+Click the number on an arrow, type an assumption and press Enter.
+
+![An assumption is written down behind an arrow](tutorial/cloud-assumption.gif)
+
+An injection is a change that makes an assumption untrue.
+Click the number again, type the injection beneath the assumption and press Enter.
+The number turns blue, because one of the assumptions is broken.
+
+![An injection breaks the assumption](tutorial/cloud-injection.gif)
+
+### Future Reality Tree: test a change
+
+A Future Reality Tree (FRT) leads from an injection up to the desired effects (DE) that it is expected to have.
+
+1. Right-click the empty canvas and choose **New injection**.
+2. Type what is changed and press Ctrl/Cmd+Enter.
+3. Drag from its edge to the effect that it causes.
+
+![An injection is added and connected](tutorial/injection.gif)
+
+A change lasts if its effects keep it going.
+Customers who get their cakes in time order the next one days ahead, and that leaves even more room in the oven.
+Draw this arrow back down to close a [loop](#close-a-loop): it is green with a plus, because it feeds what is wanted.
+
+![An arrow is drawn down to an earlier effect, and the loop turns green](tutorial/positive-loop.gif)
+
+If a change is given up, right-click it and choose **Dropped…**.
+The effects that lose their support are listed, and those that stay checked are dropped with it.
+
+![An injection is dropped together with its effects](tutorial/drop.gif)
+
+### Prerequisite Tree: carry out a change
+
+A Prerequisite Tree leads from an objective to what has to be achieved before it, and to the obstacles in between.
+
+1. Right-click the empty canvas and choose **New obstacle**.
+2. Type what is in the way and press Ctrl/Cmd+Enter.
+3. Drag the stop sign onto the box that it blocks.
+
+It lies in front of the box, because nothing overcomes it yet.
+
+![An obstacle is put in front of the objective](tutorial/obstacle.gif)
+
+Add an intermediate objective (IO) that overcomes the obstacle, and drag the stop sign onto it.
+The stop sign now lies behind the box, and an arrow leads from there to the objective.
+
+![The obstacle is moved behind what overcomes it](tutorial/overcome.gif)
+
+## 6. Link the trees
+
+The trees of one vault can refer to each other.
+Each link is made from the right-click menu and shown in the box.
+
+### Say what a UDE violates
+
+A UDE matters because it keeps the system from something it needs.
+In the CRT, right-click the UDE, choose **Violates…** and click an entity of the Goal Tree.
+
+![A UDE is linked to a necessary condition](tutorial/violates.gif)
+
+### Say which UDE a DE mirrors
+
+A DE in the FRT is often the opposite of a UDE in the CRT.
+In the FRT, right-click the DE, choose **Mirrors…** and click the UDE.
+
+Click the link in the box to open the other tree at that entity.
+
+![A DE is linked to a UDE, and the link is followed](tutorial/mirrors.gif)
+
+### Say that two entities are the same
+
+An injection from a cloud is examined in the FRT, where it is an entity of its own.
+Right-click it, choose **Same as…**, search for its counterpart and click it.
+
+![The injection of the cloud is linked to that of the FRT](tutorial/same-as.gif)
+
+## 7. Import Excalidraw boards
+
+1. Put the `.excalidraw` files into the vault.
+2. Open the command palette and run **Import Excalidraw boards**.
+3. Choose the board for each kind of tree, and click **Import**.
+
+The boards stay as they are, and each becomes a note.
+The report that opens lists under **To settle** what could not be read for certain.
+Click the name of a tree in the report to open it.
+
+![A board is imported, and the report opens](tutorial/import.gif)

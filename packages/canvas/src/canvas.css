@@ -1,0 +1,320 @@
+@import '@xyflow/react/dist/base.css';
+
+/*! Excalifont, Copyright (c) 2024 by Excalidraw. All rights reserved. Licensed under the SIL Open Font License, Version 1.1: https://openfontlicense.org */
+/* Only the characters named here come from it; the browser takes any other from the font behind it. */
+@font-face { font-family: Excalifont; src: url(./fonts/excalifont-latin.woff2) format('woff2'); unicode-range: U+20-7e, U+a0-a3, U+a5-a6, U+a8-ab, U+ad-b1, U+b4, U+b6-b8, U+ba-ff, U+131, U+152-153, U+2bc, U+2c6, U+2da, U+2dc, U+304, U+308, U+2013-2014, U+2018-201a, U+201c-201e, U+2020, U+2022, U+2024-2026, U+2030, U+2039-203a, U+20ac, U+2122, U+2212; }
+@font-face { font-family: Excalifont; src: url(./fonts/excalifont-latin-extended.woff2) format('woff2'); unicode-range: U+100-130, U+132-137, U+139-149, U+14c-151, U+154-17e, U+192, U+1fc-1ff, U+218-21b, U+237, U+1e80-1e85, U+1ef2-1ef3, U+2113; }
+@font-face { font-family: Excalifont; src: url(./fonts/excalifont-cyrillic.woff2) format('woff2'); unicode-range: U+400-45f, U+490-491, U+2116; }
+@font-face { font-family: Excalifont; src: url(./fonts/excalifont-greek.woff2) format('woff2'); unicode-range: U+37e, U+384-38a, U+38c, U+38e-393, U+395-3a1, U+3a3-3a8, U+3aa-3cf, U+3d7; }
+
+/* The colors are Obsidian's, with a stand-in for a page that does not define them. */
+.ltp-tree {
+  --ltp-line: var(--text-muted, #555);
+  --ltp-conflict: var(--text-error, #c33);
+  --ltp-way-out: var(--color-blue, #27c);
+  --ltp-positive: var(--color-green, #2a7);
+  --ltp-negative: var(--color-red, #c33);
+  --ltp-box: var(--background-primary, #fff);
+  --ltp-shaded: var(--background-secondary, #eee);
+  --ltp-chosen: var(--interactive-accent, #75c);
+  background: var(--background-primary, #fff);
+  color: var(--text-normal, #222);
+}
+
+/* The drawing looks as if made by hand; the panels, menus and lists around it do not. */
+.ltp-tree :is(.react-flow__node, .ltp-pending, .ltp-line-notes) { font-family: Excalifont, var(--font-interface, sans-serif); }
+/* The font has no bold letters, and those that a browser makes up are hard to read when small. */
+.ltp-tree :is(.react-flow__node, .ltp-pending, .ltp-line-notes) :is(.ltp-number, .ltp-mark, button) { font-weight: 400; }
+/* An outline drawn by hand takes the place of the border, which stays, unseen, because it is a part of the size. */
+.ltp-frame { position: absolute; z-index: -1; top: calc(-1 * var(--ltp-rim, 0px)); left: calc(-1 * var(--ltp-rim, 0px)); width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+.ltp-frame path { stroke-linecap: round; stroke-linejoin: round; }
+.ltp-filling { fill: var(--ltp-fill); }
+.ltp-ink { fill: none; stroke: var(--ltp-ink); stroke-width: var(--ltp-ink-width); }
+.ltp-halo { display: none; fill: none; stroke: var(--ltp-chosen); stroke-width: calc(var(--ltp-ink-width) + 7px); }
+:is(.ltp-selected, .ltp-target) > .ltp-frame > .ltp-halo { display: inline; }
+:is(.ltp-draft, .ltp-elsewhere, .ltp-stub, .ltp-outline) > .ltp-frame > .ltp-ink { stroke-dasharray: 7 6; }
+
+/* A shape that cannot be selected takes no part in pointing, except for its buttons. */
+.ltp-tree button { pointer-events: all; cursor: pointer; }
+.ltp-tree .react-flow__handle { pointer-events: none; opacity: 0; min-width: 0; min-height: 0; width: 1px; height: 1px; }
+
+.ltp-tree .react-flow__controls-button { padding: 5px; }
+
+/* The page around a still picture scrolls and is clicked as if it were an image. */
+/* React Flow sets a height of 100% itself, which a window without a doctype, as Obsidian opens, takes from the window. */
+.ltp-tree.ltp-still { height: auto !important; aspect-ratio: var(--ltp-width) / var(--ltp-height); max-height: calc(var(--ltp-height) * 1px); }
+.ltp-tree.ltp-still * { pointer-events: none !important; }
+
+.ltp-entity {
+  position: relative;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  --ltp-ink: var(--ltp-line);
+  --ltp-ink-width: 1.5px;
+  --ltp-fill: var(--ltp-box);
+  border: var(--ltp-ink-width) solid var(--ltp-ink);
+  border-radius: 8px;
+  background: var(--ltp-fill);
+  text-align: center;
+  font-size: 16px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.ltp-role-ude, .ltp-role-de, .ltp-role-injection { --ltp-fill: var(--ltp-shaded); }
+.ltp-role-ude { --ltp-ink: var(--color-red, #c33); }
+.ltp-role-de { --ltp-ink: var(--color-green, #2a7); }
+.ltp-role-injection { --ltp-ink: var(--color-blue, #27c); }
+/* Where the outline is not drawn by hand, on the phone and in lists, the border has the corners. */
+.ltp-sharp { border-radius: 0; }
+/* A goal stands out from its critical success factors, and those from what they require. */
+.ltp-role-goal, .ltp-role-csf { --ltp-fill: var(--ltp-shaded); }
+.ltp-role-goal { --ltp-ink: var(--color-blue, #27c); --ltp-ink-width: 3px; }
+.ltp-role-csf { --ltp-ink: var(--color-blue, #27c); }
+.ltp-role-objective { --ltp-fill: var(--ltp-shaded); --ltp-ink: var(--color-blue, #27c); --ltp-ink-width: 3px; }
+/* The two sides of a conflict stand out from the needs that they serve. */
+.ltp-role-requirement { --ltp-fill: var(--ltp-shaded); --ltp-ink: var(--color-blue, #27c); }
+.ltp-role-prerequisite { --ltp-ink: var(--color-red, #c33); }
+/* An obstacle is a stop sign, whose size is known from its text. */
+.ltp-role-obstacle { --ltp-ink: var(--color-orange, #c70); --ltp-fill: var(--ltp-shaded); }
+.ltp-role-obstacle.ltp-draft { --ltp-ink: var(--text-faint, #999); }
+.react-flow__node .ltp-entity.ltp-role-obstacle { --ltp-rim: 0px; --ltp-ink-width: 3px; display: flex; flex-direction: column; justify-content: center; height: 100%; padding: 0 10%; border: none; font-size: 14px; line-height: 1.25; }
+/* In a list there is only a small sign beside the number. */
+.ltp-list .ltp-role-obstacle > .ltp-number::after, .ltp-page .ltp-role-obstacle > .ltp-number::after { content: ''; display: inline-block; width: 11px; height: 11px; margin-left: 5px; background: var(--ltp-ink); clip-path: polygon(29.3% 0, 70.7% 0, 100% 29.3%, 100% 70.7%, 70.7% 100%, 29.3% 100%, 0 70.7%, 0 29.3%); }
+/* Room for the corner of an obstacle that lies in front, so that it covers no text. */
+.ltp-covered-top { padding-top: 36px; }
+.ltp-covered-bottom { padding-bottom: 36px; }
+.ltp-covered-left { padding-left: 36px; }
+.ltp-covered-right { padding-right: 36px; }
+.ltp-joint { fill: var(--ltp-box); stroke: var(--color-orange, #c70); stroke-width: 2; pointer-events: all; cursor: pointer; }
+.ltp-joint.ltp-selected { fill: var(--ltp-chosen); stroke: var(--ltp-chosen); }
+/* Without this, notes would open behind the boxes in a tree where nothing leaves its plane. */
+:is(.ltp-of-prt, .ltp-of-ec) .react-flow__node:has(.ltp-notes-open), .ltp-of-ec .ltp-line-notes:has(.ltp-notes-open) { z-index: 1001 !important; }
+:is(.ltp-of-goal, .ltp-of-prt, .ltp-of-ec) .ltp-state-holds { --ltp-fill: color-mix(in srgb, var(--color-green, #2a7) 18%, var(--ltp-box)); }
+:is(.ltp-of-goal, .ltp-of-prt, .ltp-of-ec) .ltp-state-holds > .ltp-number::before { content: '✓ '; color: var(--color-green, #2a7); }
+.ltp-elsewhere { border-style: dashed; }
+:is(.react-flow__node .ltp-entity, .ltp-pending.ltp-entity) { --ltp-rim: var(--ltp-ink-width); border-color: transparent; background: none; }
+.ltp-more { position: absolute; bottom: 100%; left: 80%; width: 12px; height: 34px; pointer-events: none; }
+.ltp-more path { fill: none; stroke: var(--ltp-line); stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 4 4; }
+.ltp-critical { --ltp-ink-width: 4px; }
+.ltp-draft { border-style: dashed; }
+.ltp-state-dropped, .ltp-state-not-needed { opacity: 0.55; }
+.ltp-state-dropped .ltp-text, .ltp-state-not-needed .ltp-text { text-decoration: line-through; }
+.ltp-number { font-size: 13px; font-weight: 600; color: var(--text-muted, #555); }
+.ltp-said { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 10px; margin-top: 4px; font-size: 12px; color: var(--text-muted, #555); }
+.ltp-said button { all: unset; pointer-events: all; cursor: pointer; color: var(--link-color, #27c); text-decoration: underline; }
+
+.ltp-mark {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  --ltp-ink: var(--ltp-line);
+  --ltp-ink-width: 1.5px;
+  --ltp-fill: var(--ltp-box);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* A reinforcing loop stands out from the rest of the tree; the signs + and − say the same as its color. */
+.ltp-positive { --ltp-loop: var(--ltp-positive); }
+.ltp-negative { --ltp-loop: var(--ltp-negative); }
+.ltp-role-none.ltp-in-loop { --ltp-ink: var(--ltp-loop); }
+.ltp-return { position: relative; display: flex; flex-direction: column; box-sizing: border-box; width: 100%; height: 100%; padding: 2.5px 12.5px; --ltp-ink: var(--ltp-loop); --ltp-ink-width: 2.5px; --ltp-fill: var(--ltp-box); font-size: 13px; text-align: center; }
+.ltp-from { flex: none; display: flex; justify-content: center; align-items: center; gap: 8px; height: 26px; }
+.ltp-from button { all: unset; pointer-events: all; cursor: pointer; font-weight: 600; }
+.ltp-from button:first-child { padding: 0 8px; border-radius: 9px; background: var(--ltp-loop); color: #fff; line-height: 19px; }
+.ltp-from button.ltp-link { color: var(--ltp-loop); text-decoration: underline; }
+.ltp-says { display: -webkit-box; margin: auto 0; overflow: hidden; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.ltp-worded { font-weight: 600; }
+.ltp-backs { position: absolute; right: 14px; bottom: 100%; display: flex; gap: 4px; }
+.ltp-backs button { all: unset; pointer-events: all; cursor: pointer; padding: 0 8px; border-radius: 8px 8px 0 0; background: var(--ltp-loop); color: #fff; font-size: 13px; font-weight: 600; line-height: 21px; }
+.ltp-from button:focus-visible, .ltp-backs button:focus-visible { outline: 2px solid var(--ltp-chosen); outline-offset: 2px; }
+
+.ltp-note { max-width: 480px; white-space: pre-wrap; font-size: 16px; line-height: 1.3; }
+.ltp-outline { --ltp-ink: var(--text-faint, #999); --ltp-ink-width: 2px; --ltp-fill: none; position: relative; width: 100%; height: 100%; }
+
+.ltp-tree .ltp-line { --ltp-ink: var(--ltp-line); stroke: var(--ltp-ink); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.ltp-tree .ltp-line.ltp-in-loop { --ltp-ink: var(--ltp-loop); stroke-width: 4; }
+.ltp-tree .ltp-conflict { --ltp-ink: var(--ltp-conflict); stroke-dasharray: 7 6; }
+.ltp-tree .ltp-breaks { --ltp-ink: var(--ltp-way-out); stroke-dasharray: 1 6; stroke-width: 2; }
+/* What rests on a broken assumption no longer has to be so. */
+.ltp-tree .ltp-line.ltp-broken:not(.ltp-selected) { opacity: 0.4; }
+.ltp-line-notes { position: absolute; }
+.ltp-line-notes:has(.ltp-assumed) { display: flex; align-items: center; }
+.ltp-line-notes > button.ltp-assumed { all: unset; pointer-events: all; cursor: pointer; box-sizing: border-box; min-width: 24px; height: 24px; padding: 0 6px; border: 1.5px solid var(--ltp-line); border-radius: 12px; background: var(--ltp-box); text-align: center; font-size: 13px; font-weight: 600; line-height: 21px; }
+.ltp-line-notes > button.ltp-assumed.ltp-none-yet { border-style: dashed; color: var(--text-muted, #555); }
+.ltp-line-notes > button.ltp-assumed.ltp-broken { border-color: var(--ltp-way-out); background: var(--ltp-way-out); color: #fff; }
+.ltp-line-notes > button.ltp-assumed:focus-visible { outline: 2px solid var(--ltp-chosen); outline-offset: 2px; }
+/* Beside the number, which stays in the middle of the line. */
+.ltp-line-notes:has(.ltp-assumed) .ltp-notes { position: absolute; top: 1px; right: auto; left: calc(100% + 4px); }
+
+.ltp-notes { position: absolute; top: -10px; right: -10px; font-weight: 400; text-align: left; }
+.ltp-line-notes .ltp-notes { position: static; }
+.ltp-notes > button { all: unset; pointer-events: all; cursor: pointer; width: 22px; height: 22px; border: 1px solid var(--ltp-line); border-radius: 50%; background: var(--ltp-box); text-align: center; font-size: 13px; line-height: 22px; }
+.ltp-notes-open { position: absolute; top: 26px; left: 0; z-index: 10; display: grid; gap: 8px; width: 280px; max-height: 300px; overflow: auto; padding: 8px 10px; border: 1px solid var(--ltp-line); border-radius: 6px; background: var(--ltp-box); font-size: 14px; white-space: pre-wrap; pointer-events: all; }
+.ltp-notes-open > span + span { padding-top: 8px; border-top: 1px solid var(--ltp-line); }
+
+/* React Flow lays a box over several selected shapes, which would keep them from being clicked. */
+.ltp-tree .react-flow__nodesselection { display: none; }
+.ltp-tool-arrow .react-flow__pane, .ltp-tool-arrow .react-flow__node { cursor: crosshair; }
+
+.ltp-note.ltp-selected { outline: 2px solid var(--ltp-chosen); outline-offset: 4px; border-radius: 2px; }
+.ltp-tree .ltp-line.ltp-selected { --ltp-ink: var(--ltp-chosen); stroke-width: 3; }
+.ltp-tree .ltp-line.ltp-in-loop.ltp-selected { stroke-width: 5; }
+.ltp-tree .ltp-line.ltp-head { fill: var(--ltp-ink); stroke-width: 1.5; stroke-dasharray: none; }
+.ltp-provisional { font-style: italic; }
+
+/* An arrow starts at the edge of an entity; the rest of the box moves it. */
+.ltp-edge { position: absolute; cursor: crosshair; }
+.ltp-edge-top, .ltp-edge-bottom { left: -6px; right: -6px; height: 11px; }
+.ltp-edge-left, .ltp-edge-right { top: -6px; bottom: -6px; width: 11px; }
+.ltp-edge-top { top: -6px; }
+.ltp-edge-bottom { bottom: -6px; }
+.ltp-edge-left { left: -6px; }
+.ltp-edge-right { right: -6px; }
+.ltp-grip { fill: var(--ltp-box); stroke: var(--ltp-chosen); stroke-width: 2; pointer-events: all; cursor: move; }
+
+.ltp-preview { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+.ltp-preview path { fill: none; stroke: var(--ltp-chosen); stroke-width: 2; }
+.ltp-preview circle { fill: var(--ltp-chosen); }
+.ltp-refused-line path { stroke: var(--ltp-conflict); stroke-dasharray: 6 4; }
+.ltp-refused-line circle { fill: var(--ltp-conflict); }
+
+/* React Flow raises a selected shape to 1001, and its open notes with it. */
+.ltp-pending { position: absolute; z-index: 1100; pointer-events: all; }
+.ltp-note.ltp-pending { width: 280px; padding: 6px 8px; border: 1px solid var(--ltp-line); border-radius: 6px; background: var(--ltp-box); outline: none; }
+
+/* The copy of the text lies under the field and gives both their size. */
+.ltp-editor { display: grid; min-width: 120px; text-align: inherit; }
+.ltp-editor::after { content: attr(data-text); visibility: hidden; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ltp-editor::after, .ltp-editor > textarea { grid-area: 1 / 1; font: inherit; line-height: inherit; letter-spacing: inherit; text-align: inherit; padding: 0; margin: 0; border: 0; }
+.ltp-editor > textarea, .ltp-editor > textarea:focus { width: 100%; height: 100%; min-height: 0; resize: none; overflow: hidden; background: none; color: inherit; outline: none; box-shadow: none; }
+
+.ltp-told {
+  position: absolute;
+  z-index: 1200;
+  width: max-content;
+  max-width: 280px;
+  margin: 14px 0 0 14px;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: var(--ltp-conflict);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.3;
+  pointer-events: none;
+}
+
+.ltp-tools, .ltp-panel { display: flex; gap: 6px; align-items: center; padding: 5px; border: 1px solid var(--background-modifier-border, #ccc); border-radius: 8px; background: var(--ltp-box); }
+.ltp-tools button { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 5px; background: none; box-shadow: none; color: inherit; font-size: 16px; }
+.ltp-tools button[aria-pressed='true'] { background: var(--ltp-chosen); color: var(--text-on-accent, #fff); }
+.ltp-search { font-size: 13px; }
+.ltp-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-height: calc(100% - 30px); }
+/* At most half of the drawing, so that what is chosen in the list can be shown beside it. */
+.ltp-wide { width: min(320px, 50%); }
+.ltp-list { flex: 0 1 auto; box-sizing: border-box; width: 100%; min-height: 0; flex-direction: column; align-items: stretch; gap: 0; }
+.ltp-list header { flex: none; display: flex; justify-content: space-between; align-items: center; padding-left: 7px; }
+.ltp-list .ltp-page { flex: 0 1 auto; padding: 0 7px 4px; }
+.ltp-list .ltp-kind:last-child { border-bottom: 0; }
+.ltp-list .ltp-kind > summary { padding: 8px 0; font-size: 14px; }
+.ltp-list .ltp-page button.ltp-entity { padding: 5px 8px; font-size: 13px; }
+.ltp-list .ltp-number, .ltp-relating .ltp-number { font-size: 12px; }
+.ltp-list .ltp-reservation { font-size: 13px; }
+.ltp-list .ltp-page button.ltp-dismiss { min-height: 26px; font-size: 13px; }
+.ltp-outcome { box-sizing: border-box; width: 420px; max-width: 80vw; flex-direction: column; align-items: stretch; gap: 8px; padding: 12px; font-size: 14px; }
+.ltp-outcome label { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.ltp-outcome input[type='text'] { flex: 1; min-width: 0; }
+.ltp-effects { max-height: 40vh; overflow: auto; overscroll-behavior: contain; }
+.ltp-effects fieldset { margin: 0 0 8px; padding: 0; border: 0; min-width: 0; }
+.ltp-effects legend { padding: 0; font-weight: 600; }
+.ltp-effects label, .ltp-effects fieldset > div { display: flex; justify-content: flex-start; align-items: baseline; gap: 6px; padding: 3px 0; line-height: 1.3; overflow-wrap: anywhere; }
+.ltp-effects input { flex: none; margin: 0; }
+.ltp-details section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; font-size: 13px; line-height: 1.3; }
+.ltp-tree .ltp-details section:first-child { margin-bottom: 0; }
+.ltp-details h2 { padding: 10px 0 0; }
+.ltp-details input { box-sizing: border-box; width: 100%; font-size: 13px; }
+.ltp-aloud { margin: 4px 0 10px; font-size: 13px; line-height: 1.4; }
+.ltp-assumption { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin-bottom: 12px; padding-left: 8px; border-left: 3px solid var(--ltp-line); font-size: 13px; line-height: 1.3; }
+.ltp-assumption.ltp-broken { border-left-color: var(--ltp-way-out); }
+.ltp-assumption select { box-sizing: border-box; width: 100%; font-size: 13px; }
+.ltp-details textarea.ltp-long { box-sizing: border-box; width: 100%; min-height: 0; padding: 4px 8px; font-size: 13px; line-height: 1.3; resize: none; field-sizing: content; }
+.ltp-idle { opacity: 0.55; text-decoration: line-through; }
+.ltp-details .ltp-ways { margin-left: 0; }
+.ltp-details .ltp-ways button { font-size: 13px; }
+.ltp-system section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; font-size: 13px; line-height: 1.3; }
+.ltp-system input { box-sizing: border-box; width: 100%; min-width: 0; font-size: 13px; }
+.ltp-named { align-items: center; }
+.ltp-named > select { flex: none; width: 96px; font-size: 12px; }
+.ltp-meanings { margin: 0; padding: 0; border: 0; }
+.ltp-outcome .ltp-meanings label { justify-content: flex-start; align-items: baseline; gap: 6px; padding: 3px 0; line-height: 1.3; }
+.ltp-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.ltp-row > span { min-width: 0; overflow-wrap: anywhere; }
+.ltp-row button { flex: none; height: auto; padding: 2px 8px; font-size: 12px; }
+.ltp-row button.ltp-link { display: inline; padding: 0; border: 0; background: none; box-shadow: none; color: var(--link-color, #27c); font: inherit; text-align: left; text-decoration: underline; white-space: normal; }
+.ltp-archive > input { flex: none; margin: 4px 7px 8px; font-size: 13px; }
+.ltp-archived { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin-bottom: 12px; font-size: 13px; line-height: 1.3; overflow-wrap: anywhere; }
+.ltp-archived > .ltp-entity { padding: 5px 8px; font-size: 13px; }
+.ltp-hint { margin: 0; color: var(--text-muted, #555); font-size: 13px; }
+.ltp-asked { display: flex; max-height: calc(100% - 30px); }
+.ltp-relating { min-height: 0; }
+.ltp-relating .ltp-page { flex: 0 1 auto; padding: 0 4px 4px; }
+.ltp-relating .ltp-page button.ltp-entity { padding: 5px 8px; font-size: 13px; }
+.ltp-relating > input { flex: none; }
+.ltp-buttons { display: flex; justify-content: flex-end; gap: 8px; }
+
+.ltp-phone { display: flex; flex-direction: column; width: 100%; height: 100%; }
+.ltp-bar { flex: none; display: flex; gap: 6px; padding: 6px 12px; border-bottom: 1px solid var(--background-modifier-border, #ccc); }
+.ltp-bar button { min-width: 44px; height: 40px; padding: 0 9px; font-size: 14px; }
+.ltp-ways { display: flex; gap: 6px; margin-left: auto; }
+.ltp-whole { flex: 1; min-height: 0; }
+/* The room at the end keeps the last cause clear of what the app lays over the bottom of the screen. */
+.ltp-page { position: relative; flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 4px 16px calc(96px + env(safe-area-inset-bottom, 0px)); }
+.ltp-page .ltp-entity.ltp-selected { box-shadow: 0 0 0 3px var(--ltp-chosen); }
+.ltp-page h2, .ltp-page h3 { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.3; color: var(--text-muted, #555); }
+.ltp-page h2 { padding: 14px 0 8px; }
+.ltp-page section, .ltp-page .ltp-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.ltp-page section > h2 { margin-bottom: -8px; }
+.ltp-page section:first-child { margin-bottom: 14px; }
+.ltp-group { padding: 8px 8px 10px; border: 1.5px solid var(--ltp-line); border-radius: 8px; }
+.ltp-none { padding: 16px; text-align: center; }
+/* Obsidian gives every button a height, a shadow and a single line. */
+.ltp-page button.ltp-entity { display: block; width: 100%; height: auto; min-height: 44px; box-shadow: none; color: inherit; font-family: inherit; font-weight: inherit; white-space: normal; }
+.ltp-joined { font-size: 12px; font-weight: 600; color: var(--text-muted, #555); }
+.ltp-remarks { padding: 6px 4px 0; font-size: 14px; line-height: 1.4; text-align: left; }
+.ltp-remarks summary { padding: 4px 0; color: var(--text-muted, #555); }
+.ltp-remarks p { margin: 4px 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ltp-reservation { padding: 6px 4px 0; font-size: 14px; line-height: 1.3; overflow-wrap: anywhere; }
+.ltp-page .ltp-reservation button.ltp-dismiss { margin-left: 6px; }
+.ltp-find { flex: none; padding: 10px 16px 0; }
+/* Below 16 pixels, an iPhone zooms in on a field that is typed in. */
+.ltp-find input { box-sizing: border-box; width: 100%; height: 44px; font-size: 16px; }
+.ltp-about { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--text-muted, #555); }
+.ltp-about button { min-width: 44px; height: 36px; }
+.ltp-kind { border-bottom: 1px solid var(--background-modifier-border, #ccc); }
+.ltp-kind > summary { padding: 14px 0; font-size: 16px; line-height: 1.3; }
+.ltp-kind > summary b { margin-left: 4px; color: var(--text-muted, #555); }
+.ltp-kind > div { margin-bottom: 8px; }
+.ltp-doing { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.ltp-doing button, .ltp-dismissed button { min-width: 44px; height: 40px; padding: 0 9px; font-size: 14px; }
+.ltp-page button.ltp-add, .ltp-page button.ltp-dismiss { justify-self: start; min-height: 40px; padding: 0 4px; border: 0; background: none; box-shadow: none; color: var(--link-color, #27c); font-size: 14px; }
+.ltp-dismissed { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 13px; text-align: left; color: var(--text-muted, #555); }
+.ltp-page textarea { box-sizing: border-box; width: 100%; padding: 8px 10px; font: inherit; font-size: 16px; line-height: 1.4; resize: none; }
+.ltp-near { font-size: 14px; line-height: 1.3; color: var(--text-muted, #555); overflow-wrap: anywhere; }
+.ltp-phone .ltp-outcome { width: auto; max-width: none; margin-top: 12px; }
+.ltp-phone .ltp-outcome input[type='text'] { height: 44px; font-size: 16px; }
+.ltp-phone .ltp-outcome button { min-width: 64px; height: 44px; }
+.ltp-phone .ltp-details section { gap: 8px; font-size: 16px; }
+.ltp-phone .ltp-details input, .ltp-phone .ltp-relating > input { height: 44px; font-size: 16px; }
+.ltp-phone .ltp-aloud, .ltp-phone .ltp-assumption { font-size: 16px; }
+.ltp-phone .ltp-remarks .ltp-aloud { white-space: normal; }
+.ltp-phone .ltp-assumption select { height: 44px; font-size: 16px; }
+.ltp-phone .ltp-details textarea.ltp-long { padding: 10px; font-size: 16px; }
+.ltp-phone .ltp-system section { font-size: 16px; }
+.ltp-phone .ltp-system input { height: 44px; font-size: 16px; }
+.ltp-phone .ltp-named > select { height: 44px; }
+.ltp-phone .ltp-row { align-items: center; }
+.ltp-phone .ltp-row > button, .ltp-phone .ltp-details .ltp-ways button { min-width: 44px; height: 40px; font-size: 14px; }
+.ltp-phone .ltp-relating .ltp-page button.ltp-entity { font-size: 16px; }
