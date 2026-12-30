@@ -1,7 +1,7 @@
-import { inFileOrder, ROLES, ZONES } from '../model.ts';
+import { inFileOrder, ROLES, USUAL_LOOK, ZONES } from '../model.ts';
 import { ORDER } from '../lines.ts';
 import type { Place } from '../lines.ts';
-import type { Assumption, Cause, Elsewhere, Entity, FreeNote, Id, Note, Relation, Role, State, Tree, TreeKind, Unread, Zone } from '../model.ts';
+import type { Assumption, Cause, Curve, Elsewhere, Entity, FreeNote, Id, Note, Relation, Role, State, Tree, TreeKind, Unread, Zone } from '../model.ts';
 import { isBlank } from './outline.ts';
 
 export const FORMAT = 1;
@@ -41,7 +41,7 @@ export function writeTree(tree: Tree): string {
     );
   const layout = inFileOrder(tree)
     .map(({ of, x, y }) => `${numberOf(of)} ${x} ${y}`)
-    .concat(tree.unread.layout);
+    .concat(tree.curves.map(writeCurve), tree.unread.layout);
 
   return (
     [
@@ -68,6 +68,20 @@ export function writeTree(tree: Tree): string {
       .map((part) => part.join('\n'))
       .join('\n\n') + '\n'
   );
+}
+
+function writeCurve(curve: Curve): string {
+  const points = curve.points.map(({ x, y }) => `${x},${y}`).join(' ');
+  const { stroke, width, style, opacity } = curve;
+  // An area can be solid too, so what is said of the line names it.
+  const look = [
+    ...(stroke === USUAL_LOOK.stroke ? [] : [`${stroke}-line`]),
+    ...(width === USUAL_LOOK.width ? [] : [`${width}-line`]),
+    ...(style === USUAL_LOOK.style ? [] : [`${style}-line`]),
+    ...(opacity === USUAL_LOOK.opacity ? [] : [`${opacity}%`]),
+  ];
+  if (curve.kind === 'boundary') return ['boundary', ...look, points].join(' ');
+  return `${['area', curve.color, ...(curve.fill === 'hachure' ? [] : [curve.fill]), ...look, ...(curve.nameAt === undefined ? [] : [`name-at ${curve.nameAt.x},${curve.nameAt.y}`]), points].join(' ')}${curve.name === '' ? '' : `: ${curve.name}`}`;
 }
 
 /** List items at the margin, with the unread lines between them set apart by blank lines. */

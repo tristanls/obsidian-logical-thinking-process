@@ -13,6 +13,8 @@ export interface ImportedGoal {
   own: string | undefined;
   /** The entities of other systems, whose names were read from where the boxes stand. */
   placed: Id[];
+  /** The areas, which were outlines with a fill. */
+  areas: Id[];
   /** The dashed boxes for which no name of a system was found. */
   nameless: Id[];
   /** The arrows that say nothing that the tree could hold. */
@@ -93,7 +95,20 @@ export function importGoalBoard({ name, shapes }: Board): ImportedGoal {
 
   const isZone = (text: Text) => ZONE_LABELS.includes(says(text));
   const names = pointers.filter(({ text }) => !isZone(text)).map(({ text, to }) => ({ system: text.text.replace(/\s+/g, ' ').trim(), to }));
-  const outlines = lines.filter(isClosed).sort((a, b) => b.width * b.height - a.width * a.height).slice(0, 2);
+  // A filled outline is an area of the author's, and only the others can be zones of the system definition.
+  const filled = lines.filter((line) => line.fill !== undefined && isClosed(line));
+  const titles = new Set<Text>();
+  const areas: Id[] = [];
+  for (const line of filled) {
+    const isIn = (text: Text, outline: Mark) => isInside(middleOf(text), outline.path);
+    // A text that lies in several of them says nothing of which it is the name.
+    const name = texts.filter((text) => isIn(text, line) && !isZone(text) && !filled.some((other) => other !== line && isIn(text, other))).sort((a, b) => a.y - b.y)[0];
+    const id = `area ${line.id}`;
+    if (!run({ name: 'drawArea', args: { id, name: name?.text ?? '', ...(name !== undefined && { nameAt: middleOf(name) }), color: line.fill!, fill: line.fillStyle ?? 'hachure', ...line.look, points: line.points ?? line.path } })) continue;
+    areas.push(id);
+    if (name !== undefined) titles.add(name);
+  }
+  const outlines = lines.filter((line) => isClosed(line) && !filled.includes(line)).sort((a, b) => b.width * b.height - a.width * a.height).slice(0, 2);
   const borders = lines.filter((line) => !isClosed(line));
   const seenFrom = (box: Box, but?: string): string | undefined => {
     const middle = middleOf(box);
@@ -113,13 +128,14 @@ export function importGoalBoard({ name, shapes }: Board): ImportedGoal {
   }
 
   const isDefined = texts.some(isZone);
-  const isLabel = (text: Text) => isZone(text) || HEADINGS.includes(says(text)) || pointers.some((pointer) => pointer.text === text);
+  const isLabel = (text: Text) => titles.has(text) || isZone(text) || HEADINGS.includes(says(text)) || pointers.some((pointer) => pointer.text === text);
   const [influence, control] = outlines.length === 2 ? outlines : [undefined, outlines[0]];
   const zoneOf = (text: Text): Zone => {
     const isIn = (outline: Mark | undefined) => outline !== undefined && isInside(middleOf(text), outline.path);
     return isIn(control) ? 'span of control' : isIn(influence) ? 'sphere of influence' : 'external environment';
   };
-  const left: ImportedGoal['left'] = isDefined ? lines.filter((line) => isClosed(line) && !outlines.includes(line)) : lines.filter(isClosed);
+  const left: ImportedGoal['left'] = lines.filter((line) => isClosed(line) && !areas.includes(`area ${line.id}`) && !(isDefined && outlines.includes(line)));
+  for (const { id, path, points = path, look } of borders) run({ name: 'drawBoundary', args: { id: `border ${id}`, ...look, points } });
   for (const text of [...texts].sort((a, b) => a.y - b.y)) {
     if (isLabel(text)) continue;
     const isKept = isDefined
@@ -127,7 +143,7 @@ export function importGoalBoard({ name, shapes }: Board): ImportedGoal {
       : run({ name: 'createNote', args: { id: `text ${text.id}`, text: text.text, about: [], at: { id: `place ${text.id}`, x: text.x, y: text.y } } });
     if (!isKept) left.push(text);
   }
-  return { tree, entityOf, own, placed, nameless, unresolved: arrows.filter(({ id }) => refused.includes(id)), left };
+  return { tree, entityOf, own, placed, areas, nameless, unresolved: arrows.filter(({ id }) => refused.includes(id)), left };
 }
 
 const isGoal = ({ box, label }: { box: Box; label: GoalLabel }) => label.role === 'GOAL' && !box.isDashed;

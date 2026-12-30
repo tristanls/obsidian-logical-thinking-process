@@ -1,11 +1,12 @@
 import { ZONES } from './model.ts';
-import type { Entity, FreeNote, Id, Position, Tree, Unread, Zone, ZoneList } from './model.ts';
+import type { Curve, Entity, FreeNote, Id, Position, Tree, Unread, Zone, ZoneList } from './model.ts';
 
 /** A part of the tree and where it stands; `after` is the part before it in the same list. */
 export type Placed =
   | { in: 'entities' | 'archive'; after: Id | null; part: Entity }
   | { in: 'notes'; after: Id | null; part: FreeNote }
-  | { in: 'positions'; after: Id | null; part: Position };
+  | { in: 'positions'; after: Id | null; part: Position }
+  | { in: 'curves'; after: Id | null; part: Curve };
 
 /** One part before and after; `null` where it does not exist. */
 export type Change = { from: Placed; to: Placed | null } | { from: null; to: Placed };
@@ -27,7 +28,7 @@ export interface Difference {
   zones?: { in: Zone; from: ZoneList; to: ZoneList }[];
 }
 
-const LISTS = ['entities', 'archive', 'notes', 'positions'] as const;
+const LISTS = ['entities', 'archive', 'notes', 'positions', 'curves'] as const;
 const SECTIONS = ['entities', 'archive', 'notes'] as const;
 
 /** What has to change to get from one tree to the other, or nothing if they say the same. */

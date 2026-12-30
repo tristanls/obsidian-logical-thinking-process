@@ -58,7 +58,7 @@ export function revert(draft: Draft, args: Difference): void {
 }
 
 function find(tree: Tree, id: Id): { list: Part[]; index: number; part: Part } | undefined {
-  for (const list of [tree.entities, tree.archive, tree.notes, tree.positions] as Part[][]) {
+  for (const list of [tree.entities, tree.archive, tree.notes, tree.positions, tree.curves] as Part[][]) {
     const index = list.findIndex((part) => part.id === id);
     if (index !== -1) return { list, index, part: list[index]! };
   }
@@ -92,7 +92,8 @@ function unnumbered(part: Part): Partial<Part> {
 
 function citedIn(part: Part): Id[] {
   if ('causes' in part) return namedBy(part);
-  return 'about' in part ? part.about : [part.of];
+  if ('about' in part) return part.about;
+  return 'of' in part ? [part.of] : [];
 }
 
 /** The present value with the change from `from` to `to` made in it as well. */
@@ -111,7 +112,8 @@ function mergeParts<Merged extends { id: Id }>(now: Merged, from: Merged, to: Me
   const merged = { ...present };
   for (const key of new Set([...Object.keys(earlier), ...Object.keys(later)])) {
     if (key === 'id' || key === 'number' || key === 'unread') continue;
-    const value = key === 'assumptions' ? mergeAssumptions(present[key], earlier[key], later[key]) : merge(present[key], earlier[key], later[key]);
+    const values = [present[key], earlier[key], later[key]] as const;
+    const value = key === 'assumptions' ? mergeAssumptions(...values) : key === 'points' ? mergeWhole(...values) : merge(...values);
     if (value === undefined) delete merged[key];
     else merged[key] = value;
   }
@@ -127,6 +129,12 @@ function mergeParts<Merged extends { id: Id }>(now: Merged, from: Merged, to: Me
     merged['unread'] = untouched ? later['unread'] : reanchor(present['unread'] as Unread[], before, after, false);
   }
   return merged as unknown as Merged;
+}
+
+/** Like `merge` for what makes sense only as a whole, such as the points of a curve. */
+function mergeWhole(now: unknown, from: unknown, to: unknown): unknown {
+  if (equal(from, to) || equal(now, to)) return now;
+  return equal(now, from) ? to : refuse('changed');
 }
 
 /** Where there are no assumptions, the list is left out, which must not count as a change to all of it. */

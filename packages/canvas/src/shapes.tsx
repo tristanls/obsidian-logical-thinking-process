@@ -1,6 +1,8 @@
 import { Handle, Position } from '@xyflow/react';
 import type { Node, NodeProps } from '@xyflow/react';
-import type { Elsewhere, Entity, FreeNote, Loop, State, TreeKind } from '@ltp/engine';
+import { useMemo } from 'react';
+import type { CSSProperties } from 'react';
+import type { Elsewhere, Entity, Fill, FreeNote, Look, Loop, State, TreeKind } from '@ltp/engine';
 import type { Actions } from './actions.ts';
 import { HEIGHT, RETURN, widthOf } from './drawing.ts';
 import type { Shape } from './drawing.ts';
@@ -10,7 +12,9 @@ import { Frame } from './frame.tsx';
 import { Backs, From } from './loop.tsx';
 import type { Back } from './loop.tsx';
 import { Notes, notesOf } from './notes.tsx';
-import { barsPath, boxPath, ovalPath, scrawl, signPath } from './sketch.ts';
+import { curvePath } from './curve.ts';
+import { colorStyle } from './picker.tsx';
+import { barsPath, boxPath, hatch, ovalPath, scrawl, signPath, strokesOf } from './sketch.ts';
 
 export type ShapeNode = Node<
   {
@@ -141,6 +145,42 @@ export function ReturnView({ selected, data: { shape, from, isTarget, actions } 
       <Notes notes={isWorded ? notes : notesOf(cause)} actions={actions} />
       <Ends />
     </div>
+  );
+}
+
+/** Only the line and the name of a curve respond to the pointer, so that the canvas inside an area stays the canvas. */
+export function CurveView({ selected, data: { shape, typing, actions } }: Props) {
+  if (shape.kind !== 'area' && shape.kind !== 'boundary') return null;
+  const { id, curve: { points, stroke, width, style, opacity }, kind, x, y } = shape;
+  const path = curvePath(points, kind === 'area', { x, y });
+  const area = shape.kind === 'area' ? shape : undefined;
+  return (
+    <div className={`ltp-curve ltp-${kind} ${selected ? 'ltp-selected' : ''}`} style={colorStyle(area?.curve.color ?? 'transparent', stroke)}>
+      <Strokes path={path} of={id} fill={area === undefined || area.curve.color === 'transparent' ? undefined : area.curve.fill} width={width} style={style} opacity={opacity} />
+      {area !== undefined && (area.curve.name !== '' || typing !== undefined) && (
+        <div className="ltp-area-name nodrag nopan" onPointerDown={(event) => typing === undefined && actions.holdName(event, id)} style={{ left: area.name.x + area.name.width / 2 - x, top: area.name.y - y, minWidth: area.name.width }}>
+          {typing === undefined ? area.curve.name : <Editor text={typing} label="Name of the area" actions={actions} />}
+        </div>
+      )}
+      <Ends />
+    </div>
+  );
+}
+
+/** The path and the ID stay the same while a curve is moved, and the strokes with them. */
+function Strokes({ path, of, fill, width, style, opacity }: { path: string; of: string; fill: Fill | undefined } & Omit<Look, 'stroke'>) {
+  const { line: thickness, dashes, filling: weight } = strokesOf({ width, style });
+  const line = useMemo(() => scrawl(path, of, style !== 'solid'), [path, of, style]);
+  const filling = useMemo(() => (fill === undefined || fill === 'solid' ? path : hatch(path, of, fill, width)), [path, of, fill, width]);
+  return (
+    <svg className="ltp-frame" aria-hidden="true" style={{ '--ltp-ink-width': `${thickness}px` } as CSSProperties}>
+      <path className="ltp-halo" d={line} />
+      <g opacity={opacity / 100}>
+        {fill !== undefined && <path className={fill === 'solid' ? 'ltp-solid' : 'ltp-hatching'} d={filling} strokeWidth={weight} />}
+        <path className="ltp-ink" d={line} strokeDasharray={dashes} />
+      </g>
+      <path className="ltp-reach" d={path} />
+    </svg>
   );
 }
 

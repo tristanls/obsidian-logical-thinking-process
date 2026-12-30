@@ -1,6 +1,7 @@
 import type { Tree } from '../model.ts';
 import * as assumption from './assumption.ts';
 import * as cause from './cause.ts';
+import * as curve from './curve.ts';
 import { Draft, Refused } from './draft.ts';
 import type { Refusal } from './draft.ts';
 import * as entity from './entity.ts';
@@ -12,7 +13,7 @@ import * as zone from './zone.ts';
 const { removeCitations: _, ...causeEdits } = cause;
 
 /** Every change a tree can undergo; a name is never removed or given another meaning. */
-const edits = { ...entity, ...causeEdits, ...assumption, ...note, ...position, ...reversal, ...zone };
+const edits = { ...entity, ...causeEdits, ...assumption, ...note, ...position, ...curve, ...reversal, ...zone };
 
 type Edits = typeof edits;
 

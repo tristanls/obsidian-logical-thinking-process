@@ -136,6 +136,24 @@
 .ltp-note { max-width: 480px; white-space: pre-wrap; font-size: 16px; line-height: 1.3; }
 .ltp-outline { --ltp-ink: var(--text-faint, #999); --ltp-ink-width: 2px; --ltp-fill: none; position: relative; width: 100%; height: 100%; }
 
+/* Only the line and the name of an area respond, so that a click inside it means the canvas. */
+/* React Flow would raise a selected one above the boxes. */
+.ltp-tree :is(.react-flow__node-area, .react-flow__node-boundary) { pointer-events: none !important; z-index: -2 !important; }
+.ltp-curve { --ltp-ink: var(--ltp-stroke-light); position: relative; width: 100%; height: 100%; }
+.ltp-hatching { fill: none; stroke: var(--ltp-color); }
+/* A color has a counterpart for a dark theme, as in Excalidraw. */
+.ltp-curve, .ltp-swatch { --ltp-color: var(--ltp-light); }
+.theme-dark :is(.ltp-curve, .ltp-swatch) { --ltp-color: var(--ltp-dark); }
+.theme-dark .ltp-curve { --ltp-ink: var(--ltp-stroke-dark); }
+.ltp-solid { fill: var(--ltp-color); stroke: none; }
+.ltp-reach { fill: none; stroke: transparent; stroke-width: 14; }
+.ltp-area-name { position: absolute; transform: translateX(-50%); box-sizing: border-box; padding: 0 6px; border-radius: 6px; background: color-mix(in srgb, var(--ltp-box) 75%, transparent); text-align: center; white-space: nowrap; font-size: 18px; line-height: 28px; }
+.ltp-area-name .ltp-editor > textarea, .ltp-area-name .ltp-editor > textarea:focus { width: 0; min-width: 100%; }
+.ltp-tool-select :is(.ltp-reach, .ltp-area-name) { cursor: move; }
+.ltp-tool-select .ltp-reach { pointer-events: stroke; }
+.ltp-tool-select .ltp-area-name, .ltp-area-name:has(.ltp-editor) { pointer-events: all; }
+.ltp-curve.ltp-selected > .ltp-area-name { outline: 2px solid var(--ltp-chosen); }
+
 .ltp-tree .ltp-line { --ltp-ink: var(--ltp-line); stroke: var(--ltp-ink); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .ltp-tree .ltp-line.ltp-in-loop { --ltp-ink: var(--ltp-loop); stroke-width: 4; }
 .ltp-tree .ltp-conflict { --ltp-ink: var(--ltp-conflict); stroke-dasharray: 7 6; }
@@ -159,7 +177,7 @@
 
 /* React Flow lays a box over several selected shapes, which would keep them from being clicked. */
 .ltp-tree .react-flow__nodesselection { display: none; }
-.ltp-tool-arrow .react-flow__pane, .ltp-tool-arrow .react-flow__node { cursor: crosshair; }
+:is(.ltp-tool-arrow, .ltp-tool-line) :is(.react-flow__pane, .react-flow__node) { cursor: crosshair; }
 
 .ltp-note.ltp-selected { outline: 2px solid var(--ltp-chosen); outline-offset: 4px; border-radius: 2px; }
 .ltp-tree .ltp-line.ltp-selected { --ltp-ink: var(--ltp-chosen); stroke-width: 3; }
@@ -180,6 +198,12 @@
 .ltp-preview { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
 .ltp-preview path { fill: none; stroke: var(--ltp-chosen); stroke-width: 2; }
 .ltp-preview circle { fill: var(--ltp-chosen); }
+.ltp-drawn path { stroke-dasharray: 8 10; }
+.ltp-drawn.ltp-closing circle:first-of-type { stroke: var(--ltp-chosen); stroke-width: 8; stroke-opacity: 0.35; }
+/* The points of a curve can be taken hold of even where a box lies over them. */
+.ltp-bends { z-index: 1050; }
+.ltp-preview .ltp-grip { fill: var(--ltp-box); }
+.ltp-preview .ltp-between { fill: var(--ltp-chosen); stroke: none; opacity: 0.45; }
 .ltp-refused-line path { stroke: var(--ltp-conflict); stroke-dasharray: 6 4; }
 .ltp-refused-line circle { fill: var(--ltp-conflict); }
 
@@ -211,6 +235,51 @@
 .ltp-tools, .ltp-panel { display: flex; gap: 6px; align-items: center; padding: 5px; border: 1px solid var(--background-modifier-border, #ccc); border-radius: 8px; background: var(--ltp-box); }
 .ltp-tools button { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 5px; background: none; box-shadow: none; color: inherit; font-size: 16px; }
 .ltp-tools button[aria-pressed='true'] { background: var(--ltp-chosen); color: var(--text-on-accent, #fff); }
+.ltp-corner { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; max-height: calc(100% - 140px); }
+/* Its measures are those of Excalidraw. */
+.ltp-coloring { position: relative; flex: 0 1 auto; align-items: stretch; min-height: 90px; padding: 0; }
+/* The picker opens beside the options, so only these may scroll. */
+.ltp-options { display: flex; flex-direction: column; gap: 6px; box-sizing: border-box; padding: 8px 10px; overflow-y: auto; }
+.ltp-options > * { flex: none; }
+.ltp-heading { font-size: 12px; text-align: left; }
+.ltp-top-picks { display: flex; align-items: center; gap: 5px; }
+.ltp-divider { width: 1px; height: 16px; margin: 0 2px; background: var(--background-modifier-border, #ccc); }
+/* Obsidian has a style for every button, also while the pointer is on it, which must count for less than these. */
+.ltp-coloring .ltp-swatch { all: unset; position: relative; box-sizing: border-box; width: 22px; height: 22px; border-radius: 4px; background-color: var(--ltp-color); cursor: pointer; text-align: center; font-size: 14px; line-height: 22px; }
+.ltp-coloring .ltp-swatch.ltp-pale { box-shadow: 0 0 0 1px var(--background-modifier-border, #d6d6d6); }
+/* A chessboard, as a sign that there is no color. */
+.ltp-coloring .ltp-swatch.ltp-transparent { background: repeating-conic-gradient(#ccc 0% 25%, #fff 0% 50%) 0 0 / 8px 8px; }
+.ltp-coloring .ltp-swatch:hover { box-shadow: 0 0 0 1px var(--ltp-chosen); background-color: var(--ltp-color); }
+.ltp-coloring .ltp-swatch.ltp-chosen-color, .ltp-coloring .ltp-swatch[aria-expanded='true'] { box-shadow: 0 0 0 2px var(--ltp-chosen); }
+.ltp-coloring .ltp-swatch:focus-visible { outline: 3px solid color-mix(in srgb, var(--ltp-chosen) 60%, transparent); outline-offset: 2px; }
+.ltp-coloring .ltp-swatch > span { position: absolute; right: 4px; bottom: 2px; font: 500 10px/1 monospace; color: #000; }
+.ltp-coloring .ltp-swatch.ltp-dark-color > span { color: #fff; }
+.theme-dark .ltp-coloring .ltp-swatch:not(.ltp-transparent) > span { color: #fff; }
+.theme-dark .ltp-coloring .ltp-swatch.ltp-dark-color > span { color: #000; }
+.ltp-choices { display: flex; gap: 6px; }
+.ltp-coloring .ltp-choices > button { all: unset; display: flex; box-sizing: border-box; padding: 5px; border-radius: 6px; background: var(--ltp-shaded); color: inherit; cursor: pointer; }
+.ltp-coloring .ltp-choices > button:hover { background: var(--ltp-shaded); box-shadow: 0 0 0 1px var(--ltp-chosen); }
+.ltp-coloring .ltp-choices > button[aria-pressed='true'] { background: color-mix(in srgb, var(--ltp-chosen) 25%, var(--ltp-box)); box-shadow: 0 0 0 1px var(--ltp-chosen); }
+.ltp-coloring .ltp-choices > button:focus-visible { outline: 3px solid color-mix(in srgb, var(--ltp-chosen) 60%, transparent); outline-offset: 2px; }
+.ltp-range { position: relative; display: block; box-sizing: border-box; padding: 10px 0 18px; }
+.ltp-coloring .ltp-range > input[type='range'], .ltp-coloring .ltp-range > input[type='range']:hover { -webkit-appearance: none; appearance: none; display: block; box-sizing: border-box; width: 100%; height: 4px; margin: 0; padding: 0; border: 0; border-radius: 2px; outline: none; cursor: pointer; background: linear-gradient(to right, var(--ltp-chosen) calc(var(--ltp-progress) * 100%), var(--background-modifier-border, #ddd) calc(var(--ltp-progress) * 100%)); }
+.ltp-coloring .ltp-mixed.ltp-range > input[type='range'] { background: var(--background-modifier-border, #ddd); }
+.ltp-coloring .ltp-range > input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; margin: 0; border: 0; border-radius: 50%; background: var(--ltp-chosen); box-shadow: none; cursor: pointer; }
+.ltp-coloring .ltp-range > input[type='range']:focus-visible::-webkit-slider-thumb { outline: 3px solid color-mix(in srgb, var(--ltp-chosen) 45%, transparent); }
+.ltp-bubble, .ltp-zero { position: absolute; bottom: 0; line-height: 14px; }
+.ltp-bubble { left: calc(8px + (100% - 16px) * var(--ltp-progress)); transform: translateX(-50%); }
+.ltp-zero { left: 4px; }
+.ltp-picker { position: absolute; top: 0; left: calc(100% + 8px); z-index: 1; display: flex; flex-direction: column; gap: 6px; box-sizing: border-box; padding: 10px; border: 1px solid var(--background-modifier-border, #ccc); border-radius: 8px; background: var(--ltp-box); box-shadow: 0 2px 10px rgb(0 0 0 / 18%); outline: none; }
+.ltp-swatches { display: grid; grid-template-columns: repeat(5, 30px); gap: 4px; padding: 2px 0 6px; }
+.ltp-coloring .ltp-swatches .ltp-swatch { width: 30px; height: 30px; border-radius: 6px; }
+.ltp-no-shades { display: flex; align-items: center; justify-content: center; width: 166px; height: 38px; text-align: center; font-size: 12px; line-height: 1.2; }
+.ltp-hex { display: flex; align-items: center; gap: 6px; box-sizing: border-box; width: 166px; height: 34px; padding: 0 8px; border: 1px solid var(--background-modifier-border, #ccc); border-radius: 8px; font-size: 14px; }
+.ltp-hex:focus-within { border-color: var(--ltp-chosen); }
+.ltp-hex.ltp-wrong { border-color: var(--text-error, #e03131); }
+.ltp-hex > input[type='text'], .ltp-hex > input[type='text']:focus { all: unset; flex: 1; min-width: 0; font-size: 14px; }
+.ltp-coloring .ltp-hex > button, .ltp-coloring .ltp-hex > button:hover { all: unset; display: flex; padding-left: 7px; border-left: 1px solid var(--background-modifier-border, #ccc); cursor: pointer; }
+.ltp-hex > button:focus-visible { outline: 2px solid var(--ltp-chosen); }
+.ltp-wrong-hex { width: 166px; color: var(--text-error, #e03131); font-size: 12px; line-height: 1.3; }
 .ltp-search { font-size: 13px; }
 .ltp-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-height: calc(100% - 30px); }
 /* At most half of the drawing, so that what is chosen in the list can be shown beside it. */

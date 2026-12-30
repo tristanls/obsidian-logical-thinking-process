@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Id, Role } from '@ltp/engine';
+import type { Area, Id, Role } from '@ltp/engine';
 import type { Actions } from './actions.ts';
 import type { Point } from './drawing.ts';
 
 /** An open text box; `at` is where it stands, or where its text goes if what it belongs to disappears. */
 export type Typing = { text: string; at: Point } & (
   /** `shape` is the appearance in which the box is open. */
-  | { kind: 'entity' | 'note'; of: Id; shape: string }
+  | { kind: 'entity' | 'note' | 'area'; of: Id; shape: string }
+  /** A line that was just closed is drawn as an area already, although the tree does not have it yet. */
+  | { kind: 'new area'; shape: string; area: Area }
   | { kind: 'attached note'; of: Id }
   | { kind: 'new entity'; role?: Role; cause?: Id; causeOf?: Id }
   | { kind: 'new note'; on?: Id; about: Id[] }

@@ -10,6 +10,7 @@ const toolsIn = (kind: TreeKind): { tool: Tool; name: string; sign: string }[] =
   { tool: 'select', name: 'Select (V)', sign: '⬚' },
   { tool: 'pan', name: 'Move the view (H)', sign: '✥' },
   { tool: 'arrow', name: termsOf(kind).arrow, sign: '↗' },
+  { tool: 'line', name: 'Line, or an area if it ends where it starts (L)', sign: '⌇' },
 ];
 
 export function Tools({ kind, tool, onChoose }: { kind: TreeKind; tool: Tool; onChoose: (tool: Tool) => void }) {

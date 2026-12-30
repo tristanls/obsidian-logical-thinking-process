@@ -1,3 +1,6 @@
+import { FILLS, isColor, STROKE_STYLES, USUAL_LOOK } from '@ltp/engine';
+import type { Color, Fill, Look } from '@ltp/engine';
+
 export interface Point {
   x: number;
   y: number;
@@ -44,6 +47,14 @@ export interface Mark extends Area {
   id: string;
   /** Its outline, as it is drawn. */
   path: Point[];
+  /** The places that a line was drawn through, if it is a curve and `path` therefore has more. */
+  points?: Point[];
+  /** What it is filled with, unless that is nothing or white; only a line has it. */
+  fill?: Color;
+  /** How that is spread; left out together with it. */
+  fillStyle?: Fill;
+  /** Only a line has it. */
+  look?: Look;
 }
 
 export type Shape = Box | Text | Arrow | Mark;
@@ -61,6 +72,11 @@ interface Element extends Area {
   /** In radians, around the middle of the element. */
   angle?: number;
   strokeStyle?: string;
+  strokeWidth?: number;
+  opacity?: number;
+  strokeColor?: string;
+  backgroundColor?: string;
+  fillStyle?: string;
   /** Set if the element is drawn as a curve through its points. */
   roundness?: object | null;
   startArrowhead?: string | null;
@@ -104,7 +120,10 @@ export function readBoard(json: string): Shape[] {
             ...(boxes.has(to) ? { to } : {}),
             isTwoHeaded: (element.startArrowhead ?? null) !== null,
           };
-        case 'line':
+        case 'line': {
+          const fill = colorOf(element.backgroundColor);
+          return { kind: type, id, ...boundsOf(path), path, ...(element.roundness && { points: pathOf({ ...element, roundness: null }, path) }), ...(fill && { fill, fillStyle: FILLS.find((one) => one === element.fillStyle) ?? 'hachure' }), look: lookOf(element) };
+        }
         case 'ellipse':
           return { kind: type, id, ...boundsOf(path), path };
         default:
@@ -115,6 +134,23 @@ export function readBoard(json: string): Shape[] {
 
 function textOf({ text = '', originalText = text }: Element): string {
   return originalText;
+}
+
+/** A line without a style of its own is solid on a board. */
+function lookOf({ strokeColor = '', strokeWidth = 2, strokeStyle, opacity = 100 }: Element): Look {
+  const stroke = strokeColor.toLowerCase();
+  return {
+    stroke: isColor(stroke) ? stroke : USUAL_LOOK.stroke,
+    width: strokeWidth < 2 ? 'thin' : strokeWidth < 4 ? 'medium' : 'bold',
+    style: STROKE_STYLES.find((style) => style === strokeStyle) ?? 'solid',
+    opacity: Math.round(Math.max(0, Math.min(100, opacity))),
+  };
+}
+
+/** The color that an area on a board has; nothing for no color and for white, with which a line hides what is behind it. */
+function colorOf(fill = 'transparent'): Color | undefined {
+  const color = fill.toLowerCase();
+  return isColor(color) && color !== 'transparent' && !color.startsWith('#ffffff') ? color : undefined;
 }
 
 /** The smallest area that holds all the points. */
@@ -156,11 +192,12 @@ export function isInside({ x, y }: Point, outline: readonly Point[]): boolean {
 /** How many straight pieces stand for the curve between two points, and for a quarter of an ellipse. */
 const PIECES = 8;
 
-function pathOf({ type, x, y, width, height, angle = 0, roundness, points = [] }: Element): Point[] {
+/** The places on an element, which is turned around the middle of `whole` if that is not the middle of them. */
+function pathOf({ type, x, y, width, height, angle = 0, roundness, points = [] }: Element, whole?: readonly Point[]): Point[] {
   const drawn = type === 'ellipse' ? ellipse({ x, y, width, height }) : points.map(([dx, dy]) => ({ x: x + dx, y: y + dy }));
   const path = roundness ? curve(drawn) : drawn;
   if (angle === 0) return path;
-  const area = boundsOf(path);
+  const area = boundsOf(whole ?? path);
   const middle = { x: area.x + area.width / 2, y: area.y + area.height / 2 };
   return path.map((point) => {
     const dx = point.x - middle.x;

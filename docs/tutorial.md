@@ -183,6 +183,22 @@ The entity itself stays where it is.
 
 ![A scattered tree is arranged](tutorial/tidy.gif)
 
+### Mark an area
+
+1. Press `L` and click around the entities that belong together.
+2. Click the first point again, type a name and press Ctrl/Cmd+Enter.
+
+While the area is selected, choose the color of its outline at the top left, as **Stroke**, and that of its inside, as **Background**; the last color in each row opens all of them.
+Beneath the colors you choose how it is filled, how wide and in which style its outline is drawn, and how opaque it is.
+To select it again, click its name or its outline.
+Drag the name to another place in the area, or drag the outline to move the whole area.
+An entity is in the area when its middle is, so drag it in or out as you like, or click the outline and drag its points.
+**Tidy this branch** keeps the same entities in the area.
+
+If you press Esc before the line is closed, it stays a line, such as the [boundary](#goal-tree-draw-a-boundary) between two systems.
+
+![An area is drawn around two entities, named, colored, filled and given a bold outline, its name is moved, and another entity is moved into it](tutorial/area.gif)
+
 ## 4. Keep track of what is open
 
 ### Write a note
@@ -254,6 +270,23 @@ Right-click an entity and choose **Met** once it is achieved.
 Press `S` to write down what is in the span of control, the sphere of influence and the external environment.
 
 ![Names are added to the system definition](tutorial/goal-system.gif)
+
+### Goal Tree: draw a boundary
+
+What the goal requires may be up to another system, such as the mill that delivers the flour.
+Right-click such an entity and choose **Of another system…** to name that system, and draw a line where one system ends and the other begins:
+
+1. Press `L` and click along the border.
+2. Press Esc to end the line.
+3. Drag one of its points to bend it, or drag from between two points to add one.
+
+While the line is selected, choose its color, width, style and opacity at the top left.
+Click the line to select it again, and press Delete to remove it.
+
+The line only shows the border: what system an entity belongs to is said in the entity itself.
+Lines can be drawn in every kind of tree, and one that ends where it starts becomes an [area](#mark-an-area).
+
+![A line is drawn between the bakery and the flour mill, bent, colored and dotted](tutorial/boundary.gif)
 
 ### Evaporating Cloud: resolve a conflict
 

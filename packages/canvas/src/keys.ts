@@ -1,6 +1,6 @@
 export type Direction = 'up' | 'down' | 'left' | 'right';
 
-export type Tool = 'select' | 'pan' | 'arrow';
+export type Tool = 'select' | 'pan' | 'arrow' | 'line';
 
 export type Command =
   | { kind: 'edit text' | 'cancel' | 'delete' | 'note' | 'undo' | 'redo' | 'search' | 'questions' | 'details' | 'archive' | 'system' | 'appear again' }
@@ -26,6 +26,7 @@ const PLAIN: Record<string, Command> = {
   v: { kind: 'tool', tool: 'select' },
   h: { kind: 'tool', tool: 'pan' },
   a: { kind: 'tool', tool: 'arrow' },
+  l: { kind: 'tool', tool: 'line' },
 };
 const WITH_MOD: Record<string, Command> = {
   z: { kind: 'undo' },

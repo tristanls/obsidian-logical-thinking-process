@@ -8,6 +8,8 @@ export interface Actions {
   follow: (file: string, number: string) => void;
   /** Starts to draw an arrow, or to move the end of one. */
   hold: (event: PointerEvent, held: Held) => void;
+  /** Starts to move the name of an area within it. */
+  holdName: (event: PointerEvent, area: Id) => void;
   /** Shows what is assumed behind an arrow or a conflict, by the ID of its line. */
   assume: (line: string) => void;
   /** Selects a box and brings it into view. */

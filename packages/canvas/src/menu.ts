@@ -1,5 +1,6 @@
 import { isNecessity, numbered, stateOf } from '@ltp/engine';
-import type { Cause, Edit, Entity, FreeNote, Id, Role, State, Tree, TreeKind } from '@ltp/engine';
+import type { Cause, Curve, Edit, Entity, FreeNote, Id, Role, State, Tree, TreeKind } from '@ltp/engine';
+import type { Purpose } from './colors.ts';
 import { findCause } from './parts.ts';
 import { canMirror, canViolate } from './relate.ts';
 import type { Kinship } from './relate.ts';
@@ -7,7 +8,7 @@ import { QUESTIONS } from './words.ts';
 
 export interface Choice {
   title: string;
-  section: 'note' | 'number' | 'role' | 'system' | 'state' | 'mark' | 'cause' | 'reservation' | 'relation' | 'conflict' | 'question' | 'branch' | 'details' | 'new';
+  section: 'note' | 'number' | 'role' | 'system' | 'state' | 'mark' | 'cause' | 'reservation' | 'relation' | 'conflict' | 'question' | 'branch' | 'details' | 'curve' | 'new';
   /** It holds already, for every entity that the menu is about. */
   isChecked: boolean;
   /** What comes of it; nothing if that would change nothing. */
@@ -17,6 +18,10 @@ export interface Choice {
     | { reserve: Entity } | { relate: Entity; as: Kinship } | { open: 'frt' } | { conflict: [Entity, Entity] } | { details: true }
     /** Opens a text box for a new note on these parts, or on the empty canvas if there are none. */
     | { note: Id[] }
+    /** Opens a text box for the name of an area. */
+    | { name: Id }
+    /** Opens the color picker for the selected areas and boundaries. */
+    | { color: Purpose }
     /** A `?` among the causes of an effect or in a MAG, by the ID of either. */
     | { unknown: Id };
 }
@@ -138,6 +143,20 @@ export function forNotes(notes: readonly FreeNote[], entities: readonly Entity[]
 export function forGroup(tree: Tree, group: Id): Choice[] {
   const cause = findCause(tree, group)?.cause;
   return [noteOn([group]), ...(cause?.kind === 'partly' ? [unknownIn(group, cause.members)] : [])];
+}
+
+/** What can be done with areas and boundaries; what stands in them stays as it is. */
+export function forCurves(curves: readonly Curve[]): Choice[] {
+  const [only] = curves;
+  const isOne = curves.length === 1 && only !== undefined;
+  const choice = (title: string, does: NonNullable<Choice['does']>): Choice => ({ section: 'curve', title, isChecked: false, does });
+  return [
+    ...(isOne && only.kind === 'area' ? [choice(only.name === '' ? 'Name…' : 'Rename…', { name: only.id })] : []),
+    ...(isOne && only.kind === 'area' && only.nameAt !== undefined ? [choice('Let the name find its place', { edit: { name: 'placeAreaName', args: { area: only.id, at: null } } })] : []),
+    ...(curves.length > 0 ? [choice('Stroke color…', { color: 'stroke' })] : []),
+    ...(curves.some(({ kind }) => kind === 'area') ? [choice('Background color…', { color: 'background' })] : []),
+    ...(isOne ? [choice(only.kind === 'area' ? 'Remove this area' : 'Remove this line', { edit: { name: 'removeCurve', args: { curve: only.id } } })] : []),
+  ];
 }
 
 function noteOn(parts: Id[]): Choice {

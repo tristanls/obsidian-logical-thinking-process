@@ -6,7 +6,7 @@ export function isNecessity(kind: TreeKind): boolean {
 }
 
 /**
- * Identifies anything an edit can address: an entity, cause, group, relation, assumption, note or position.
+ * Identifies anything an edit can address: an entity, cause, group, relation, assumption, note, position or curve.
  * Unique in the tree, never written to the file, and made up by whoever asks for a new part.
  */
 export type Id = string;
@@ -44,6 +44,8 @@ export interface Tree {
   archive: Entity[];
   notes: FreeNote[];
   positions: Position[];
+  /** What is drawn by hand behind the entities, the rearmost first. */
+  curves: Curve[];
   /** The system that a Goal Tree is about; empty in other trees. */
   zones: Record<Zone, ZoneList>;
   unread: {
@@ -199,6 +201,70 @@ export interface Position {
   y: number;
 }
 
+/** `#` and the hex code of a color in lower case, with two digits more if it is partly transparent, or `transparent`. */
+export type Color = string;
+
+export function isColor(text: string): boolean {
+  return /^(?:transparent|#[\da-f]{6}(?:[\da-f]{2})?)$/.test(text);
+}
+
+/** How the color of an area is spread over it, as the file names it: in parallel strokes, in crossed ones, evenly, or in one stroke that leads back and forth. */
+export const FILLS = ['hachure', 'cross-hatch', 'solid', 'zigzag'] as const;
+
+export type Fill = (typeof FILLS)[number];
+
+export const STROKE_WIDTHS = ['thin', 'medium', 'bold'] as const;
+export const STROKE_STYLES = ['solid', 'dashed', 'dotted'] as const;
+
+export type StrokeWidth = (typeof STROKE_WIDTHS)[number];
+export type StrokeStyle = (typeof STROKE_STYLES)[number];
+
+/** How the line of a curve is drawn. */
+export interface Look {
+  /** The color of the line; an area has another one for what is inside. */
+  stroke: Color;
+  width: StrokeWidth;
+  style: StrokeStyle;
+  /** From 0 to 100, in whole numbers; the color of an area fades with its line. */
+  opacity: number;
+}
+
+/** What a curve looks like unless something else is said. */
+export const USUAL_LOOK: Look = { stroke: '#1e1e1e', width: 'medium', style: 'dashed', opacity: 100 };
+
+/** A place that a curve passes through, in whole units. */
+export interface CurvePoint {
+  x: number;
+  y: number;
+}
+
+/**
+ * A closed curve around a part of the canvas; it leads from its last point back to the first.
+ * What it holds is not recorded, but follows from where the entities stand.
+ */
+export interface Area extends Look {
+  kind: 'area';
+  id: Id;
+  /** One line, without surrounding whitespace; empty if it has no name. */
+  name: string;
+  /** The middle of the name, if the author chose a place for it. */
+  nameAt?: CurvePoint;
+  color: Color;
+  fill: Fill;
+  /** At least three. */
+  points: CurvePoint[];
+}
+
+/** An open curve, such as the border between two systems. */
+export interface Boundary extends Look {
+  kind: 'boundary';
+  id: Id;
+  /** At least two. */
+  points: CurvePoint[];
+}
+
+export type Curve = Area | Boundary;
+
 /** Lines of the file that carry no meaning the engine knows. */
 export interface Unread {
   /** How many of the owner's own lines come before these when it is written. */
@@ -236,6 +302,7 @@ export function tree(fields: Pick<Tree, 'kind' | 'title'> & Partial<Tree>): Tree
     archive: [],
     notes: [],
     positions: [],
+    curves: [],
     zones: { 'span of control': emptyZone(), 'sphere of influence': emptyZone(), 'external environment': emptyZone() },
     unread: { header: [], entities: [], archive: [], notes: [], layout: [] },
     ...fields,

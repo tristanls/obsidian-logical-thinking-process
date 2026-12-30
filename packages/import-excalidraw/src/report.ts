@@ -122,6 +122,7 @@ function goalInferred(goal: ImportedGoal): string[] {
       entities(goal.placed).map(({ id, system, text }) => `${goalLink(goal, id)} is of ${quote(system!)}: ${quote(text)}`)),
     part('### Serves something not shown', 'An arrow leads up from the box and ends at nothing.',
       tree.entities.filter(({ servesMore }) => servesMore).map(({ id, text }) => `${goalLink(goal, id)} ${quote(text)}`)),
+    part('### Areas', 'The outline is filled, and a text inside it is its name.', tree.curves.flatMap((curve) => (curve.kind === 'area' ? [curve.name === '' ? `One without a name, ${curve.color}.` : `${quote(curve.name)}, ${curve.color}.`] : []))),
     part('### System definition', 'The names lie inside or outside the two outlines.', zones.map((zone) => `The ${zone}: ${tree.zones[zone].names.join(', ')}.`)),
   ];
 }

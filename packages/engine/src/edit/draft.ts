@@ -3,7 +3,7 @@ import type { Loose, Section } from '../difference.ts';
 import { idsOf } from '../identity.ts';
 import { linesBeneath, linesOfEntity } from '../lines.ts';
 import { assumptionsOf, inFileOrder, ZONES } from '../model.ts';
-import type { Assumption, Cause, Citation, Conflict, Entity, FreeNote, Id, Note, Position, Relation, Tree, Unread, Zone, ZoneList } from '../model.ts';
+import type { Assumption, Cause, Citation, Conflict, Curve, Entity, FreeNote, Id, Note, Position, Relation, Tree, Unread, Zone, ZoneList } from '../model.ts';
 
 export type Refusal =
   /** What the edit is about is no longer in the tree. */
@@ -46,7 +46,7 @@ export interface FoundCause {
 
 /**
  * What an edit changes.
- * The tree it was made from stays as it was, and every entity, note and position not asked for is shared with it.
+ * The tree it was made from stays as it was, and every entity, note, position and curve not asked for is shared with it.
  */
 export class Draft {
   readonly tree: Tree;
@@ -64,6 +64,7 @@ export class Draft {
       archive: [...before.archive],
       notes: [...before.notes],
       positions: [...before.positions],
+      curves: [...before.curves],
       zones: { ...before.zones },
     };
   }
@@ -211,6 +212,11 @@ export class Draft {
   /** The position, free to be changed. */
   position(id: Id): Position {
     return opened(this.tree.positions, id);
+  }
+
+  /** The area or boundary, free to be changed. */
+  curve(id: Id): Curve {
+    return opened(this.tree.curves, id);
   }
 
   /** The names in a zone, free to be changed. */

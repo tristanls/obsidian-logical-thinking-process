@@ -1,8 +1,8 @@
 import { nameByContent } from '../identity.ts';
 import { ORDER } from '../lines.ts';
 import type { Place } from '../lines.ts';
-import { DISMISSIBLE, entity as newEntity, inFileOrder, isNecessity, ROLES, tree as newTree, ZONES } from '../model.ts';
-import type { Assumption, Cause, Elsewhere, Entity, FreeNote, Id, Note, Relation, State, Tree, TreeKind, Unread, Zone, ZoneList } from '../model.ts';
+import { DISMISSIBLE, FILLS, entity as newEntity, inFileOrder, isNecessity, ROLES, STROKE_STYLES, STROKE_WIDTHS, tree as newTree, USUAL_LOOK, ZONES } from '../model.ts';
+import type { Assumption, Cause, Curve, Elsewhere, Entity, Fill, FreeNote, Id, Look, Note, Relation, State, StrokeStyle, StrokeWidth, Tree, TreeKind, Unread, Zone, ZoneList } from '../model.ts';
 import { dedent, isBlank, outline } from './outline.ts';
 import type { Element, Item } from './outline.ts';
 import { CITING, FORMAT, ZONE_HEADINGS } from './write.ts';
@@ -35,6 +35,13 @@ const FREE_NOTE = /^(n[1-9]\d{0,8})(?: (.*))? \^(\S+)$/s;
 const ELSEWHERE = new RegExp(`^\\[\\[([^\\]|#]+)#\\^(${NUMBER})\\]\\]$`);
 const STATE = /^(holds|planned|dropped|not needed)(?: (\d{4}-\d{2}-\d{2}))?(?: by ([^:]+))?(?:: (.+))?$/s;
 const POSITION = /^([in]?[1-9]\d{0,8}) (-?\d{1,9}) (-?\d{1,9})$/;
+const POINT = '-?\\d{1,9},-?\\d{1,9}';
+const CODE = 'transparent|#[\\da-f]{8}|#[\\da-f]{6}';
+const LOOK = `(?: (${CODE})-line)?(?: (${STROKE_WIDTHS.join('|')})-line)?(?: (${STROKE_STYLES.join('|')})-line)?(?: (100|[1-9]?\\d)%)?`;
+/** What the first files with areas say in place of a code. */
+const NAMED_COLORS: Record<string, string> = { green: '#b2f2bb', blue: '#a5d8ff', red: '#ffc9c9', yellow: '#ffec99', purple: '#d0bfff', gray: '#e9ecef' };
+const AREA = new RegExp(`^area (${Object.keys(NAMED_COLORS).join('|')}|${CODE})(?: (${FILLS.join('|')}))?${LOOK}(?: name-at (${POINT}))? (${POINT}(?: ${POINT}){2,})(?:: (.+))?$`, 's');
+const BOUNDARY = new RegExp(`^boundary${LOOK} (${POINT}(?: ${POINT})+)$`);
 
 export function readTree(text: string): ReadResult {
   const lines = text.replace(/^\uFEFF/, '').replaceAll('\r\n', '\n').split('\n');
@@ -99,6 +106,11 @@ export function readTree(text: string): ReadResult {
   const unplaced = new Map<string, Id[]>();
   for (const { id, number } of [...tree.entities, ...tree.notes]) unplaced.set(number, [...(unplaced.get(number) ?? []), id]);
   for (const line of parts.layout) {
+    const curve = readCurve(lines[line]!.trim());
+    if (curve !== undefined) {
+      tree.curves.push(curve);
+      continue;
+    }
     const [, number = '', x, y] = POSITION.exec(lines[line]!.trim()) ?? [];
     const of = unplaced.get(number)?.shift() ?? byNumber.get(number);
     if (of === undefined) {
@@ -127,6 +139,23 @@ export function readTree(text: string): ReadResult {
 
   problems.sort((a, b) => a.line - b.line);
   return { ok: true, tree: nameByContent(tree), problems };
+}
+
+function readCurve(line: string): Curve | undefined {
+  const pointsIn = (text: string) => text.split(' ').map((point) => {
+    const [x, y] = point.split(',').map((coordinate) => Number(coordinate) || 0) as [number, number];
+    return { x, y };
+  });
+  const look = (stroke: string | undefined, width: string | undefined, style: string | undefined, opacity: string | undefined): Look => ({
+    stroke: stroke ?? USUAL_LOOK.stroke,
+    width: (width ?? USUAL_LOOK.width) as StrokeWidth,
+    style: (style ?? USUAL_LOOK.style) as StrokeStyle,
+    opacity: opacity === undefined ? USUAL_LOOK.opacity : Number(opacity),
+  });
+  const [, color = '', fill = 'hachure', stroke, width, style, opacity, nameAt, around, name = ''] = AREA.exec(line) ?? [];
+  if (around !== undefined) return { kind: 'area', id: UNNAMED, name, color: NAMED_COLORS[color] ?? color, fill: fill as Fill, ...(nameAt !== undefined && { nameAt: pointsIn(nameAt)[0]! }), ...look(stroke, width, style, opacity), points: pointsIn(around) };
+  const [, inked, wide, styled, faded, along] = BOUNDARY.exec(line) ?? [];
+  return along === undefined ? undefined : { kind: 'boundary', id: UNNAMED, ...look(inked, wide, styled, faded), points: pointsIn(along) };
 }
 
 interface Counter {

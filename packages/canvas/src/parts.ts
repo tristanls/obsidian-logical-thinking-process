@@ -11,7 +11,9 @@ export type Part =
   | { kind: 'cause'; id: Id }
   | { kind: 'conflict'; id: Id }
   /** That an injection breaks an assumption. */
-  | { kind: 'breaks'; id: Id };
+  | { kind: 'breaks'; id: Id }
+  /** Something that the author drew behind the entities. */
+  | { kind: 'area' | 'boundary'; id: Id; shape: string };
 
 export function partOfShape(shape: Shape): Part | undefined {
   switch (shape.kind) {
@@ -23,6 +25,9 @@ export function partOfShape(shape: Shape): Part | undefined {
     case 'stub':
     case 'return':
       return { kind: 'cause', id: shape.id };
+    case 'area':
+    case 'boundary':
+      return { kind: shape.kind, id: shape.id, shape: shape.id };
     case 'outline':
       return undefined;
   }
@@ -31,6 +36,8 @@ export function partOfShape(shape: Shape): Part | undefined {
 export function partOfLine({ kind, of }: Line): Part {
   return { kind: kind === 'conflict' || kind === 'breaks' ? kind : 'cause', id: of.id };
 }
+
+export const isCurve = ({ kind }: Part): boolean => kind === 'area' || kind === 'boundary';
 
 /** The parts with the given IDs in the drawing; a group is found by its mark, although its line has the same ID. */
 export function partsOf({ shapes, lines }: Drawing, ids: ReadonlySet<string>): Part[] {

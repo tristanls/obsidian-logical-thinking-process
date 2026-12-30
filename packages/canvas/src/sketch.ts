@@ -1,5 +1,6 @@
 /*! roughjs, Copyright (c) 2019 Preet Shihn, is licensed under the MIT license. */
 import rough from 'roughjs';
+import type { Fill, Look, StrokeWidth } from '@ltp/engine';
 import { drift } from './drift.ts';
 import type { Point } from './drawing.ts';
 
@@ -17,6 +18,24 @@ export function scrawl(path: string, of: string, isBroken = false): string {
   const seed = 1 + Math.floor((drift('hand', of) + 1) * 2 ** 29);
   const drawn = pen.path(path, { seed, roughness: ROUGHNESS, preserveVertices: true, disableMultiStroke: isBroken });
   return pen.toPaths(drawn).map(({ d }) => d).join(' ');
+}
+
+const WIDTHS: Record<StrokeWidth, number> = { thin: 1, medium: 2, bold: 4 };
+
+/** The measures of the line of a curve and of the strokes that fill it, as Excalidraw has them. */
+export function strokesOf({ width, style }: Pick<Look, 'width' | 'style'>): { line: number; dashes?: string; filling: number } {
+  const line = WIDTHS[width];
+  const filling = line / 2;
+  if (style === 'solid') return { line, filling };
+  // A broken line is drawn once instead of twice, so it is made a little wider.
+  return { line: line + 0.5, dashes: style === 'dashed' ? `8 ${8 + line}` : `1.5 ${6 + line}`, filling };
+}
+
+/** The strokes that fill a closed path, as Excalidraw draws them. */
+export function hatch(path: string, of: string, fill: Exclude<Fill, 'solid'> = 'hachure', width: StrokeWidth = 'medium'): string {
+  const seed = 1 + Math.floor((drift('hand', of) + 1) * 2 ** 29);
+  const { sets } = pen.path(path, { seed, roughness: ROUGHNESS, fill: 'any', fillStyle: fill, hachureGap: WIDTHS[width] * 4 });
+  return sets.filter(({ type }) => type === 'fillSketch').map((strokes) => pen.opsToPath(strokes, 1)).join(' ');
 }
 
 /** Half of the usual border, whose middle the outlines follow. */

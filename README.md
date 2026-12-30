@@ -99,6 +99,8 @@ In the drawing itself:
 | Number in a circle on a line | How many assumptions stand behind it; blue if one of them is broken |
 | Dotted blue line | The injection breaks an assumption behind the arrow or conflict |
 | Dashed outline | The entities that a note is about |
+| Colored area with a name | A part of the tree that the author marked |
+| Line without an arrowhead, black and dashed unless you choose otherwise | A boundary that the author drew, such as the one between two systems |
 | Number in italics | Not yet written to the note, so the number may still change |
 
 On a phone, a tree opens on one entity, with its effects above it and its causes below.
@@ -154,7 +156,16 @@ If the note changes elsewhere in the meantime, both changes are kept, and the pl
 | Add a note | Press `N`; it is about whatever is selected |
 | Change which entities a note is about | Select the note and the entities, right-click one of them and choose **Add to this note** or **Take out of this note** |
 | Change or remove a note | Double-click its text; a note without text is removed |
-| Arrange everything beneath an entity | Right-click it and choose **Tidy this branch**; the entity itself stays where it is |
+| Mark an area | Press `L`, click around the entities and then on the first point again, and type a name |
+| Draw a boundary | Press `L`, click along it, and press Esc |
+| Move an area | Drag its outline; what stands in it stays |
+| Move entities in or out of an area | Drag them, or select the area by its outline or name and drag its points; a drag from between two points adds one, and a double-click removes one |
+| Color an area or a boundary | Select it by its line or name and choose at the top left: **Stroke** for the line, **Background** for the inside of an area; the last color in each row opens all colors, shades and the hex code |
+| Change the width, style or opacity of an area's outline or of a boundary | Select it and choose at the top left; the slider fades the color of an area too |
+| Fill an area otherwise | Select it and choose **Hachure**, **Cross-hatch** or **Solid** beneath the colors; Alt+click on Hachure, or Option+click on a Mac, gives a zigzag |
+| Move the name of an area | Drag it within the area; to let it find a place by itself again, right-click it and choose **Let the name find its place** |
+| Name or remove an area | Right-click its outline or name |
+| Arrange everything beneath an entity | Right-click it and choose **Tidy this branch**; the entity itself stays where it is, and areas keep the entities that are in them |
 | Dismiss a question | Click **Dismiss** beneath it in **Questions**; to bring it back, right-click the entity and choose **Ask again** |
 | Say which UDE a DE mirrors | In the FRT, right-click the DE and choose **Mirrors…**; the UDEs that no DE mirrors yet are listed first, and a search finds the others |
 | Give a UDE its DE | In the CRT, right-click the UDE and choose **Go to the FRT…**, because a mirror is written there |
@@ -207,6 +218,7 @@ If the note changes elsewhere in the meantime, both changes are kept, and the pl
   `all of` stands for AND, `partly` for MAG, and `?` for causes not yet considered.
 - The block `%% ltp-layout` at the end holds the place of each box: its number, then the distance from the left and from the top.
   An entity without a place is drawn in a row beneath the others.
+  Areas and boundaries follow as lines that begin with `area` and `boundary`.
 
 In a Goal Tree, the roles are `GOAL`, `CSF` and `NC`, and `requires` takes the place of `because`.
 There, everything that is listed is needed.

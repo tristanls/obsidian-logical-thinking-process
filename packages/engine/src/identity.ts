@@ -7,7 +7,7 @@ export function nameByContent(tree: Tree): Tree {
 
 /**
  * The tree `to` with the IDs that the same parts have in `from`.
- * Entities and free notes are matched by number, groups by their members, and other parts by what they say.
+ * Entities and free notes are matched by number, groups by their members, areas by name, and other parts by what they say.
  */
 export function carryIds(from: Tree, to: Tree): Tree {
   const known = new Map<string, Id>();
@@ -137,6 +137,11 @@ function relabel(tree: Tree, choose: (id: Id, content: string) => Id): Tree {
       ...position,
       id: choose(position.id, unique(`${target(position.of).content}@`)),
       of: target(position.of).id,
+    })),
+    curves: tree.curves.map((curve) => ({
+      ...curve,
+      // An area keeps its ID when another device draws it anew.
+      id: choose(curve.id, unique(curve.kind === 'area' ? `area ${curve.name}` : `boundary ${curve.points.map(({ x, y }) => `${x},${y}`).join(' ')}`)),
     })),
   };
 }

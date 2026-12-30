@@ -1,10 +1,10 @@
-import type { Id } from '../model.ts';
+import type { CurvePoint, Id } from '../model.ts';
+import { whole } from './coordinate.ts';
+import { placeAreaName, setPoints } from './curve.ts';
 import { refuse } from './draft.ts';
 import { addCause, removeCause } from './cause.ts';
 import type { Draft } from './draft.ts';
 import type { At } from './entity.ts';
-
-const FARTHEST = 999_999_999;
 
 /** Shows an entity or a free note on the canvas; a second place is a second appearance of the same one. */
 export function place(draft: Draft, args: { id: Id; of: Id; x: number; y: number }): void {
@@ -14,22 +14,28 @@ export function place(draft: Draft, args: { id: Id; of: Id; x: number; y: number
 
 /**
  * Moves any number of appearances at once, and gives a place to what is shown without one.
+ * Curves are given new points along with them, as when tidying keeps the same entities in an area.
  * Those that are gone are left out.
  */
 export function moveTo(
   draft: Draft,
-  args: { moves: { position: Id; x: number; y: number }[]; places?: (At & { of: Id })[] },
+  args: { moves: { position: Id; x: number; y: number }[]; places?: (At & { of: Id })[]; curves?: { curve: Id; points: CurvePoint[]; nameAt?: CurvePoint }[] },
 ): void {
   const { positions, entities, notes } = draft.tree;
   const present = args.moves.filter((move) => positions.some(({ id }) => id === move.position));
   const places = (args.places ?? []).filter(({ of }) => [...entities, ...notes].some(({ id }) => id === of));
-  if (present.length + places.length === 0) refuse('gone');
+  const curves = (args.curves ?? []).filter(({ curve }) => draft.tree.curves.some(({ id }) => id === curve));
+  if (present.length + places.length + curves.length === 0) refuse('gone');
   for (const move of present) {
     const position = draft.position(move.position);
     position.x = whole(move.x);
     position.y = whole(move.y);
   }
   for (const at of places) place(draft, at);
+  for (const { curve, points, nameAt } of curves) {
+    setPoints(draft, { curve, points });
+    if (nameAt !== undefined) placeAreaName(draft, { area: curve, at: nameAt });
+  }
 }
 
 /**
@@ -58,9 +64,4 @@ export function removePlace(draft: Draft, args: { position: Id }): void {
   // In the file, the place of another with the same number could then be taken for its own.
   draft.citable(position.of);
   positions.splice(positions.indexOf(position), 1);
-}
-
-function whole(coordinate: number): number {
-  const rounded = Math.round(coordinate) || 0;
-  return Math.abs(rounded) <= FARTHEST && !Number.isNaN(coordinate) ? rounded : refuse('not allowed');
 }

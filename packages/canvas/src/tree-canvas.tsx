@@ -2,14 +2,20 @@ import { Controls as ViewControls, getViewportForBounds, Panel, ReactFlow, Viewp
 import type { Node, OnEdgesChange, OnNodeDrag, OnNodesChange, ReactFlowInstance, Viewport } from '@xyflow/react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react';
-import { equal, loops, stateOf } from '@ltp/engine';
-import type { Edit, Entity, Id, Role, Store, TreeKind } from '@ltp/engine';
+import { equal, loops, stateOf, USUAL_LOOK } from '@ltp/engine';
+import type { Area, Color, Curve, Edit, Entity, Fill, Id, Look, Role, Store, TreeKind } from '@ltp/engine';
 import type { Actions } from './actions.ts';
+import { Bends, Drawn } from './bending.tsx';
+import type { Stroke } from './bending.tsx';
 import { Assumptions } from './assumptions.tsx';
 import { clearOfNotes, connected, isBox, neighbor } from './around.ts';
 import { partUnder, Preview } from './arrow.tsx';
 import type { Arrow, Held } from './arrow.tsx';
 import { inject, linkWith } from './cloud.ts';
+import { colorOfNew, customIn } from './colors.ts';
+import type { Purpose } from './colors.ts';
+import { boundsOf, canHoldName, trace } from './curve.ts';
+import type { Rectangle } from './curve.ts';
 import { BOX_WIDTH, draw, extent, HEIGHT, heightOf, widthOf } from './drawing.ts';
 import type { Drawing, Placed, Point, Shape } from './drawing.ts';
 import { Details, useUnkept } from './details.tsx';
@@ -29,10 +35,10 @@ import { LOOP_NAMES, Reading } from './loop.tsx';
 import type { Back } from './loop.tsx';
 import { Questions, ShownContext, useLeft } from './lists.tsx';
 import type { Others, Shown } from './lists.tsx';
-import { dropWith, forCanvas, forEntities, forGroup, forNotes } from './menu.ts';
+import { dropWith, forCanvas, forCurves, forEntities, forGroup, forNotes } from './menu.ts';
 import type { Choice } from './menu.ts';
 import { Dropping, Naming, Opening, Outcome, Reserving, Search, Tools } from './panels.tsx';
-import { findCause, partsOf } from './parts.ts';
+import { findCause, isCurve, partsOf } from './parts.ts';
 import type { Part } from './parts.ts';
 import { frtsFor, violatedBy } from './relate.ts';
 import type { Kinship } from './relate.ts';
@@ -43,8 +49,10 @@ import { linked, search } from './search.ts';
 import { edgeOf } from './seat.ts';
 import { boxPath } from './sketch.ts';
 import { roundOf } from './round.ts';
-import { EntityView, MarkView, NoteView, OutlineView, ReturnView, StubView } from './shapes.tsx';
+import { CurveView, EntityView, MarkView, NoteView, OutlineView, ReturnView, StubView } from './shapes.tsx';
 import type { ShapeNode } from './shapes.tsx';
+import { stretch } from './stretch.ts';
+import { Styling } from './styling.tsx';
 import { tidy } from './tidy.ts';
 import { today } from './today.ts';
 import { EDITS, REASONS } from './words.ts';
@@ -95,13 +103,17 @@ export interface Controls {
   awaited?: string | undefined;
 }
 
-const nodeTypes = { entity: EntityView, note: NoteView, mark: MarkView, stub: StubView, return: ReturnView, outline: OutlineView };
+const nodeTypes = { entity: EntityView, note: NoteView, mark: MarkView, stub: StubView, return: ReturnView, outline: OutlineView, area: CurveView, boundary: CurveView };
 const edgeTypes = { line: LineView };
 const WITHOUT_NAME = { hideAttribution: true };
 /** Commands that change nothing in the tree. */
 const VIEWING: readonly Command['kind'][] = ['search', 'questions', 'archive', 'system', 'show tree', 'show selection', 'cancel'];
 /** How far the pointer moves, in pixels, before a press on the edge of an entity becomes an arrow. */
 const HOLD = 4;
+/** How near to its first point, in pixels, a click closes a line. */
+const CLOSE = 12;
+/** The ID of an area whose name is being typed before the tree has it. */
+const NEW_AREA = 'new area';
 const TOLD = 5000;
 /** Shows about three boxes side by side on a phone, so that an entity is seen among its neighbors. */
 const PICKING_ZOOM = 0.4;
@@ -123,6 +135,7 @@ const HELD = 5;
 
 /** Obstacles that are overcome lie behind what overcomes them, and all others in front of what they block. */
 function planeOf(shape: Shape): number {
+  if (shape.kind === 'area' || shape.kind === 'boundary') return -2;
   if (shape.kind === 'outline') return -1;
   if (!('side' in shape) || shape.side === undefined) return 2;
   return shape.seat?.plane === 'back' ? 1 : 3;
@@ -145,6 +158,11 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
   const [dragged, setDragged] = useState<ReadonlyMap<string, Point>>(new Map());
   const [tool, setTool] = useState<Tool>('select');
   const [arrow, setArrow] = useState<Arrow>();
+  /** The line that is being drawn, also kept outside the state, because one click can come before the last is shown. */
+  const [stroke, setStroke] = useState<Stroke>();
+  const stroked = useRef<Stroke>(undefined);
+  /** A curve with a point that is being dragged. */
+  const [bent, setBent] = useState<Curve>();
   const [told, setTold] = useState<{ text: string; at: Point }>();
   const [archiving, setArchiving] = useState<readonly Entity[]>([]);
   const [dropping, setDropping] = useState<readonly Entity[]>([]);
@@ -156,11 +174,25 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
   const [assumed, setAssumed] = useState<object>();
   const [isRecalling, setIsRecalling] = useState(false);
   const [isDefining, setIsDefining] = useState(false);
+  /** The color for which the picker is open. */
+  const [coloring, setColoring] = useState<Purpose>();
+  /** What was chosen last, which new areas and boundaries have too. */
+  const [lastLook, setLastLook] = useState<Look & { fill: Fill }>({ ...USUAL_LOOK, fill: 'hachure' });
+  /** An opacity that is only tried out on what is selected. */
+  const [faded, setFaded] = useState<number>();
   const unkept = useUnkept();
   const [left, readOthers] = useLeft({ loadOthers, onTell });
 
   const heights = useMemo(() => new Map([...sizes].flatMap(([id, { height }]) => (height === undefined ? [] : [[id, height]]))), [sizes]);
-  const drawing = useMemo(() => draw(tree, heights, dragged, true), [tree, heights, dragged]);
+  // The text is also kept outside the state, because it is needed at once when the tree is closed.
+  const [typing, setTyping] = useState<Typing>();
+  const newArea = typing?.kind === 'new area' ? typing.area : undefined;
+  const shownTree = useMemo(() => {
+    if (bent === undefined && newArea === undefined && faded === undefined) return tree;
+    const curves = tree.curves.map((curve) => (curve.id === bent?.id ? bent : faded !== undefined && selection.has(curve.id) ? { ...curve, opacity: faded } : curve));
+    return { ...tree, curves: [...curves, ...(newArea === undefined ? [] : [newArea])] };
+  }, [tree, bent, newArea, faded, selection]);
+  const drawing = useMemo(() => draw(shownTree, heights, dragged, true), [shownTree, heights, dragged]);
 
   /** In an empty tree, React Flow would wait for the first entity and then zoom in on it. */
   const [isFitted] = useState(() => drawing.shapes.length > 0);
@@ -216,8 +248,6 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
     return false;
   };
 
-  // The text is also kept outside the state, because it is needed at once when the tree is closed.
-  const [typing, setTyping] = useState<Typing>();
   const open = useRef<Typing>(undefined);
   const keepDetails = () => [...unkept.current].forEach((keep) => keep());
   const start = (next: Typing) => {
@@ -229,6 +259,7 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
   };
   const finish = () => {
     keepDetails();
+    endStroke();
     const done = open.current;
     if (done === undefined) return;
     open.current = undefined;
@@ -257,6 +288,17 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
         if (store.tree.notes.some(({ id, text: before }) => id === done.of && before === text)) return;
         const edit: Edit = isEmpty ? { name: 'removeNote', args: { note: done.of } } : { name: 'setNoteText', args: { note: done.of, text } };
         return runOrOffer(edit, { kind: 'new note', about: [], at, text });
+      }
+      case 'area': {
+        if (store.tree.curves.some((curve) => curve.id === done.of && curve.kind === 'area' && curve.name === text.replace(/\s+/g, ' ').trim())) return;
+        return void run({ name: 'setAreaName', args: { area: done.of, name: text } });
+      }
+      case 'new area': {
+        // It was drawn, so it stays without a name too.
+        const { color, fill, stroke, width, style, opacity, points } = done.area;
+        const id = newId();
+        if (run({ name: 'drawArea', args: { id, name: text, color, fill, stroke, width, style, opacity, points } })) setSelection(new Set([id]));
+        return;
       }
       case 'new entity': {
         if (isEmpty) return;
@@ -305,6 +347,11 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
   };
 
   const editText = (part: Part | undefined): boolean => {
+    if (part?.kind === 'area') {
+      const area = tree.curves.find((curve): curve is Area => curve.id === part.id && curve.kind === 'area');
+      if (area !== undefined) start({ kind: 'area', of: area.id, shape: area.id, at: area.points[0]!, text: area.name });
+      return area !== undefined;
+    }
     if (part?.kind !== 'entity' && part?.kind !== 'note') return false;
     const all: { id: Id; text: string }[] = part.kind === 'entity' ? tree.entities : tree.notes;
     const shape = drawing.shapes.find(({ id }) => id === part.shape)!;
@@ -493,6 +540,47 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
     show([at], READABLE);
   };
 
+  const drawStroke = (next: Stroke | undefined) => {
+    stroked.current = next;
+    setStroke(next);
+  };
+  /** Keeps a line that does not end where it starts; a single point is none. */
+  const endStroke = () => {
+    const done = stroked.current;
+    if (done === undefined) return;
+    drawStroke(undefined);
+    setTool('select');
+    if (done.points.length < 2) return;
+    const id = newId();
+    const { fill: _, ...look } = lastLook;
+    if (run({ name: 'drawBoundary', args: { id, points: done.points, ...look } })) setSelection(new Set([id]));
+  };
+  const isNear = (at: Point, to: Point | undefined) => to !== undefined && Math.hypot(at.x - to.x, at.y - to.y) * flow.current!.getZoom() <= CLOSE;
+  const closes = (at: Point, points: readonly Point[]) => points.length > 2 && isNear(at, points[0]);
+  const followStroke = (at: Point) => {
+    const now = stroked.current;
+    if (now === undefined) return;
+    const pointer = flow.current!.screenToFlowPosition(at);
+    drawStroke({ ...now, pointer, isClosing: closes(pointer, now.points) });
+  };
+  /** Adds a point to the line, closes it at its first point or, with a second click on its last one, ends it. */
+  const addToStroke = (at: Point) => {
+    const pointer = flow.current!.screenToFlowPosition(at);
+    const points = stroked.current?.points ?? [];
+    if (closes(pointer, points)) {
+      drawStroke(undefined);
+      setTool('select');
+      const area: Area = { kind: 'area', id: NEW_AREA, name: '', color: colorOfNew(tree.curves), ...lastLook, points: points.map(({ x, y }) => ({ x: Math.round(x), y: Math.round(y) })) };
+      return start({ kind: 'new area', shape: NEW_AREA, area, at: points[0]!, text: '' });
+    }
+    if (isNear(pointer, points.at(-1))) return points.length > 1 ? endStroke() : undefined;
+    drawStroke({ points: [...points, pointer], pointer, isClosing: false });
+  };
+  const takeBack = () => {
+    const { points, pointer } = stroked.current!;
+    drawStroke(points.length === 1 ? undefined : { points: points.slice(0, -1), pointer, isClosing: false });
+  };
+
   const letGo = useRef<() => void>(undefined);
   const releaseOn = (held: Held, over: Part | undefined): Planned | undefined => {
     if (over === undefined) return held.kind === 'new' ? refusesNew(tree, held.from) : { refused: 'An arrow leads from one entity to another. Delete removes it.' };
@@ -500,11 +588,53 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
     return over.kind === 'entity' && over.id === held.from ? undefined : connect(tree, held.from, over, newId);
   };
   const hold = (event: ReactPointerEvent, held: Held) => {
-    if (event.button !== 0 || isReadOnly) return;
-    // Neither a drag of the box nor a selection may start, but an open text box is to close.
+    if (isReadOnly || event.button !== 0) return;
+    finish();
+    grasp(event, (at) => follow(at, held), (at) => drop(at, held), () => setArrow(undefined));
+  };
+  /** Moves a point of a curve, or pulls a new one out of it. */
+  const bend = (event: ReactPointerEvent, curve: Curve, index: number, isNew: boolean) => {
+    const at = (place: Point): Curve => {
+      const { x, y } = flow.current!.screenToFlowPosition(place);
+      const points = [...curve.points];
+      points.splice(index, isNew ? 0 : 1, { x: Math.round(x), y: Math.round(y) });
+      return { ...curve, points };
+    };
+    grasp(event, (place) => setBent(at(place)), (place) => {
+      pointer.current = place;
+      run({ name: 'setPoints', args: { curve: curve.id, points: at(place).points } });
+    }, () => setBent(undefined));
+  };
+  /** Moves the name of an area, which stays at the last place that can hold it. */
+  const holdName = (event: ReactPointerEvent, id: Id) => {
+    const shape = drawing.shapes.find((one) => one.id === id);
+    if (!isEditable || event.button !== 0 || shape?.kind !== 'area') return;
+    finish();
+    const isAdded = event.shiftKey;
+    setSelection((before) => (isAdded ? new Set(before.has(id) ? [...before].filter((one) => one !== id) : [...before, id]) : before.has(id) ? before : new Set([id])));
+    const { curve, name } = shape;
+    const pressed = flow.current!.screenToFlowPosition({ x: event.clientX, y: event.clientY });
+    const outline = trace(curve.points, true);
+    const boxes = drawing.shapes.filter(isBox).map((box) => ({ x: box.x, y: box.y, width: widthOf(box), height: heightOf(box, heights) }));
+    let last: Point | undefined;
+    const follow = (place: Point) => {
+      const { x, y } = flow.current!.screenToFlowPosition(place);
+      const at = { x: Math.round(name.x + name.width / 2 + x - pressed.x), y: Math.round(name.y + name.height / 2 + y - pressed.y) };
+      if (canHoldName(at, outline, boxes)) last = at;
+      if (last !== undefined) setBent({ ...curve, nameAt: last });
+    };
+    grasp(event, follow, (place) => {
+      follow(place);
+      setBent(undefined);
+      if (last !== undefined) run({ name: 'placeAreaName', args: { area: id, at: last } });
+    }, () => setBent(undefined));
+  };
+  /** Follows the pointer from a press until it is released; one that hardly moves comes to nothing. */
+  const grasp = (event: ReactPointerEvent, onMove: (at: Point) => void, onRelease: (at: Point) => void, onEnd: () => void) => {
+    if (event.button !== 0) return;
+    // Neither a drag of the box nor a selection may start.
     event.preventDefault();
     event.stopPropagation();
-    finish();
     const from = { x: event.clientX, y: event.clientY };
     const page = container.current!.ownerDocument;
     const listening = new AbortController();
@@ -512,15 +642,15 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
     letGo.current = () => {
       listening.abort();
       letGo.current = undefined;
-      setArrow(undefined);
+      onEnd();
     };
     const move = ({ clientX: x, clientY: y }: PointerEvent) => {
       isMoving ||= Math.hypot(x - from.x, y - from.y) > HOLD;
-      if (isMoving) follow({ x, y }, held);
+      if (isMoving) onMove({ x, y });
     };
     const release = ({ clientX: x, clientY: y }: PointerEvent) => {
       letGo.current?.();
-      if (isMoving) drop({ x, y }, held);
+      if (isMoving) onRelease({ x, y });
     };
     page.addEventListener('pointermove', move, { signal: listening.signal });
     page.addEventListener('pointerup', release, { signal: listening.signal });
@@ -546,10 +676,12 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
 
   const cancel = (): boolean => {
     if (letGo.current !== undefined) letGo.current();
+    else if (stroked.current !== undefined) endStroke();
     else if (archiving.length > 0) setArchiving([]);
     else if (dropping.length > 0) setDropping([]);
     else if (asked !== undefined) setAsked(undefined);
     else if (searching !== undefined) setSearching(undefined);
+    else if (coloring !== undefined) setColoring(undefined);
     else if (tool !== 'select') setTool('select');
     else if (selection.size > 0) setSelection(new Set());
     else if (isDetailing) setDetails(false);
@@ -564,6 +696,14 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
     const parts = partsOf(drawing, selection);
     const only = parts.length === 1 ? parts[0] : undefined;
     setTold(undefined);
+    if (stroked.current !== undefined) {
+      if (command.kind === 'delete' || command.kind === 'undo') {
+        takeBack();
+        return true;
+      }
+      if (!VIEWING.includes(command.kind)) endStroke();
+      if (command.kind === 'edit text') return true;
+    }
     switch (command.kind) {
       case 'edit text':
         return editText(only);
@@ -636,7 +776,11 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
       if (asked === 'search' && open.current === undefined) openSearch();
       return true;
     }
-    if (target?.closest?.('input, textarea, select, [contenteditable="true"]')) return false;
+    // Only these keys move the slider, and all others still mean what is selected.
+    const isSlider = target?.matches?.('input[type="range"]') === true;
+    if (isSlider ? /^(Arrow|Page|Home|End)/.test(event.key) : target?.closest?.('input, textarea, select, [contenteditable="true"]')) return false;
+    // Plain keys are shortcuts of the picker while it is open.
+    if (target?.closest?.('.ltp-picker') && !event.ctrlKey && !event.metaKey) return false;
     if (target?.closest?.('button') && (event.key === 'Enter' || event.key === ' ')) return false;
     const command = commandOf(event, isMac);
     if (command === undefined || (isReadOnly && !VIEWING.includes(command.kind))) return false;
@@ -649,14 +793,15 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
     // Around a drawing in which an entity is picked, the page goes there itself.
     if (!picking) controls.visit = visitNumber;
   });
-  const now = useRef({ hold, finish, onFollow, start, assume, read, visit });
+  const now = useRef({ hold, holdName, finish, onFollow, start, assume, read, visit });
   useLayoutEffect(() => {
-    now.current = { hold, finish, onFollow, start, assume, read, visit };
+    now.current = { hold, holdName, finish, onFollow, start, assume, read, visit };
   });
   const actions = useMemo<Actions>(
     () => ({
       follow: (file, number) => now.current.onFollow(file, number),
       hold: (event, held) => now.current.hold(event, held),
+      holdName: (event, area) => now.current.holdName(event, area),
       assume: (line) => now.current.assume(line),
       read: (cause) => now.current.read(cause),
       visit: (shape) => now.current.visit(shape),
@@ -675,6 +820,20 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
   );
 
   const isEditable = !isReadOnly && tool === 'select';
+  const [chosen, ...besides] = selection;
+  const styled = !isEditable || typing !== undefined ? [] : tree.curves.filter(({ id }) => selection.has(id));
+  const colored = styled.filter((curve): curve is Area => curve.kind === 'area');
+  const changeLook = (look: Partial<Look>) => {
+    setLastLook({ ...lastLook, ...look });
+    const curves = styled.filter((curve) => !equal({ ...curve, ...look }, curve)).map(({ id }) => id);
+    if (curves.length > 0) run({ name: 'setLooks', args: { curves, ...look } });
+  };
+  const canColor = coloring === 'background' ? colored.length > 0 : styled.length > 0;
+  useEffect(() => {
+    if (!canColor) setColoring(undefined);
+  }, [canColor]);
+  /** The curve whose points can be moved. */
+  const bendable = !isEditable || typing !== undefined || besides.length > 0 || dragged.size > 0 ? undefined : shownTree.curves.find(({ id }) => id === chosen);
   const target = arrow?.over;
   const others = useMemo(() => left.others?.(tree), [left.others, tree]);
   const violating = useMemo(() => (others === undefined || !isGoalTree ? undefined : violatedBy(tree, others)), [others, tree, isGoalTree]);
@@ -713,7 +872,7 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
     };
     return drawing.shapes.map((shape): ShapeNode => {
       const measured = sizes.get(shape.id);
-      const isPlaced = shape.kind === 'entity' || shape.kind === 'note';
+      const isPlaced = shape.kind === 'entity' || shape.kind === 'note' || shape.kind === 'area' || shape.kind === 'boundary';
       return {
         id: shape.id,
         type: shape.kind,
@@ -724,7 +883,7 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
         selected: selection.has(shape.id),
         draggable: isPlaced && isEditable,
         selectable: shape.kind !== 'outline' && !isReadOnly && tool !== 'pan',
-        zIndex: dragged.has(shape.id) && ('side' in shape || drawing.isSideways) ? HELD : planeOf(shape),
+        zIndex: dragged.has(shape.id) && ('side' in shape || (drawing.isSideways && 'of' in shape)) ? HELD : planeOf(shape),
       };
     });
   }, [tree, shown.known, violating, drawing, dragged, heights, sizes, selection, typing, target, landed, tool, isEditable, isReadOnly, actions]));
@@ -789,10 +948,18 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
     const isMoved = new Set(boxes.map(({ id }) => id));
     // An obstacle goes along with the box that it overlaps, or else it could change to another corner.
     const along = drawing.shapes.filter((shape): shape is Placed => 'seat' in shape && !shape.seat.isCopy && !isMoved.has(shape.id) && shape.seat.on.some((id) => isMoved.has(id)));
-    moveBoxes([...boxes, ...along.map(({ id, of, x, y }) => ({ id, of, x, y }))]);
+    const curves = moved.flatMap(({ id, position }) => {
+      const curve = tree.curves.find((one) => one.id === id);
+      if (curve === undefined) return [];
+      const { x, y } = boundsOf(trace(curve.points, curve.kind === 'area'));
+      const by = (point: Point) => ({ x: Math.round(point.x + position.x - x), y: Math.round(point.y + position.y - y) });
+      const nameAt = curve.kind === 'area' ? curve.nameAt : undefined;
+      return [{ curve: id, points: curve.points.map(by), ...(nameAt && { nameAt: by(nameAt) }) }];
+    });
+    moveBoxes([...boxes, ...along.map(({ id, of, x, y }) => ({ id, of, x, y }))], curves);
   };
-  const moveBoxes = (boxes: readonly { id: string; of: Id; x: number; y: number }[]): boolean => {
-    const { edit, renamed } = move(tree, boxes, newId);
+  const moveBoxes = (boxes: readonly { id: string; of: Id; x: number; y: number }[], curves: Parameters<typeof move>[3] = []): boolean => {
+    const { edit, renamed } = move(tree, boxes, newId, curves);
     if (edit === undefined) return true;
     if (!run(edit)) return false;
     setSelection((before) => new Set([...before].map((id) => renamed.get(id) ?? id)));
@@ -801,16 +968,25 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
   const tidyBeneath = (root: string) => {
     // The ID of a new entity changes when the note is read again, but its number does not.
     const numbers = new Map(tree.entities.map(({ id, number }) => [id, number]));
-    const tidied = tidy((places) => draw(tree, heights, places), sizes, root, (way, entity) => drift(way, numbers.get(entity)!));
+    // It asks for many drawings, and curves are nothing to it.
+    const bare = { ...tree, curves: [] };
+    const tidied = tidy((places) => draw(bare, heights, places), sizes, root, (way, entity) => drift(way, numbers.get(entity)!));
     if ('refused' in tidied) return tell(tidied.refused);
     const { places, stayed } = tidied;
     const boxes = drawing.shapes.filter(isBox);
     // The root would otherwise not stay, if it only stands in the row of those without a place.
     const moved = boxes.filter(({ id }) => places.has(id) || (id === root && places.size > 0)).map((box) => ({ ...box, ...places.get(box.id) }));
-    if (!moveBoxes(moved)) return;
+    // An area holds the same entities afterwards; only the author moves them in and out.
+    const standing = (at: ReadonlyMap<string, Point>) => new Map(draw(bare, heights, at).shapes.filter(isBox)
+      .map((box): [string, Rectangle] => [box.id, { x: box.x, y: box.y, width: sizes.get(box.id)?.width ?? widthOf(box), height: heightOf(box, heights) }]));
+    const [before, after] = [standing(new Map()), standing(places)];
+    const areas = tree.curves.flatMap((curve) => (curve.kind === 'area' ? [{ curve, ...stretch(curve.points, before, after, curve.nameAt) }] : []));
+    if (!moveBoxes(moved, areas.map(({ curve, points, nameAt }) => ({ curve: curve.id, points, ...(nameAt && { nameAt }) })))) return;
+    const changed = areas.filter(({ isKept }) => !isKept).map(({ curve }) => (curve.name === '' ? 'an area without a name' : `"${curve.name}"`));
     const lines = [
       ...(places.size === 0 ? ['Everything that can move is tidy already.'] : []),
       ...(stayed > 0 ? [`${stayed} beneath it did not move, because ${stayed === 1 ? 'it also supports' : 'they also support'} something outside the branch.`] : []),
+      ...(changed.length > 0 ? [`Not the same entities as before stand in ${changed.join(' and ')}, because the outline finds no way around them.`] : []),
     ];
     if (lines.length > 0) tell(lines.join(' '));
   };
@@ -830,6 +1006,8 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
     else if ('create' in does) createAt(at, does.create);
     else if ('tidy' in does) tidyBeneath(shape!);
     else if ('details' in does) setDetails(true);
+    else if ('color' in does) setColoring(does.color);
+    else if ('name' in does) editText({ kind: 'area', id: does.name, shape: does.name });
     else if ('note' in does) addNote(partsOf(drawing, selection).filter(({ id }) => does.note.includes(id)), () => flow.current!.screenToFlowPosition(at));
     else if ('unknown' in does) run({ name: 'addUnknown', args: { id: newId(), owner: does.unknown } });
     else if ('conflict' in does) run({ name: 'addConflict', args: { id: newId(), entity: does.conflict[0].id, with: does.conflict[1].id } });
@@ -856,9 +1034,9 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
     const target = event.target as Element;
     if (!isEditable || target.closest('.react-flow__panel, textarea')) return;
     const at = { x: event.clientX, y: event.clientY };
-    const part = partUnder(container.current!, drawing, at);
+    const part = partUnder(container.current!, drawing, at, true);
     const isEmpty = part === undefined && target.classList.contains('react-flow__pane');
-    if (part?.kind !== 'entity' && part?.kind !== 'note' && part?.kind !== 'mark' && !isEmpty) return;
+    if (part?.kind !== 'entity' && part?.kind !== 'note' && part?.kind !== 'mark' && !(part && isCurve(part)) && !isEmpty) return;
     event.preventDefault();
     // What was being typed may change what the menu says.
     finish();
@@ -866,7 +1044,11 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
     if (part?.kind === 'mark') {
       setSelection(new Set([part.id]));
       choices = forGroup(store.tree, part.id);
-    } else if (part !== undefined) {
+    } else if (part?.kind === 'area' || part?.kind === 'boundary') {
+      const isSelected = selection.has(part.id);
+      if (!isSelected) setSelection(new Set([part.id]));
+      choices = forCurves(store.tree.curves.filter(({ id }) => (isSelected ? selection.has(id) : id === part.id)));
+    } else if (part?.kind === 'entity' || part?.kind === 'note') {
       const isSelected = selection.has(part.shape);
       if (!isSelected) setSelection(new Set([part.shape]));
       const chosen = new Set((isSelected ? partsOf(drawing, selection) : [part]).map(({ id }) => id));
@@ -883,6 +1065,15 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
     if ((event.target as Element).closest('.ltp-details, .ltp-system') === null) keepDetails();
     // On a Mac this is a right click, although it says that the left button is down.
     if (event.button === 0 && event.ctrlKey && isMac) return event.stopPropagation();
+    if (tool === 'line' && event.button === 0) {
+      if ((event.target as Element).closest('.react-flow__panel, textarea') !== null) return;
+      const from = { x: event.clientX, y: event.clientY };
+      if (open.current !== undefined) finish();
+      // Whoever draws with a pen lifts it where the next point is to be.
+      grasp(event, followStroke, (at) => stroked.current && addToStroke(at), () => {});
+      addToStroke(from);
+      return;
+    }
     if (tool !== 'arrow') return;
     const part = partUnder(container.current!, drawing, { x: event.clientX, y: event.clientY });
     if (part?.kind !== 'entity') return;
@@ -910,6 +1101,7 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
       onNodeDragStop={onNodeDragStop}
       onNodeDoubleClick={(_, { data: { shape } }) => {
         if (isEditable && 'of' in shape) editText({ kind: shape.kind, id: shape.of, shape: shape.id });
+        else if (isEditable && shape.kind === 'area') editText({ kind: 'area', id: shape.id, shape: shape.id });
       }}
       {...(picking && {
         onNodeClick: ({ target }: ReactMouseEvent, { data: { shape } }: ShapeNode) => {
@@ -922,7 +1114,10 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
       onDoubleClick={onDoubleClick}
       onContextMenu={onContextMenu}
       onPointerDownCapture={onPointerDown}
-      onPointerMove={({ clientX: x, clientY: y }) => { pointer.current = { x, y }; }}
+      onPointerMove={({ clientX: x, clientY: y }) => {
+        pointer.current = { x, y };
+        followStroke({ x, y });
+      }}
       nodesDraggable={isEditable}
       nodesConnectable={false}
       nodesFocusable={false}
@@ -947,10 +1142,57 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
     >
       {!isStill && <ViewControls showInteractive={false} onFitView={() => fit()} />}
       <ViewportPortal>
+        {stroke && <Drawn stroke={stroke} />}
+        {bendable && (
+          <Bends
+            curve={bendable}
+            onHold={(event, index, isNew) => bend(event, bendable, index, isNew)}
+            onRemove={(index) => run({ name: 'setPoints', args: { curve: bendable.id, points: bendable.points.filter((_, i) => i !== index) } })}
+          />
+        )}
         {arrow && <ArrowPreview arrow={arrow} isSideways={drawing.isSideways} />}
         {typing && !('shape' in typing) && <Pending key={`${typing.kind} ${typing.at.x} ${typing.at.y}`} kind={tree.kind} typing={typing} drawing={drawing} actions={actions} />}
       </ViewportPortal>
-      {!isReadOnly && <Panel position="top-left"><Tools kind={tree.kind} tool={tool} onChoose={setTool} /></Panel>}
+      {!isReadOnly && (
+        <Panel position="top-left" className="ltp-corner">
+          <Tools
+            kind={tree.kind}
+            tool={tool}
+            onChoose={(next) => {
+              endStroke();
+              setTool(next);
+            }}
+          />
+          {styled.length > 0 && (
+            <Styling
+              colorings={[
+                { purpose: 'stroke', color: common(styled, 'stroke'), custom: customIn(tree.curves, 'stroke'), onChoose: (stroke) => changeLook({ stroke }) },
+                ...(colored.length === 0 ? [] : [{
+                  purpose: 'background' as const,
+                  color: common(colored, 'color'),
+                  custom: customIn(tree.curves, 'background'),
+                  onChoose: (color: Color) => {
+                    const areas = colored.filter((area) => area.color !== color).map(({ id }) => id);
+                    if (areas.length > 0) run({ name: 'setAreaColors', args: { areas, color } });
+                  },
+                }]),
+              ]}
+              common={{ fill: common(colored, 'fill'), width: common(styled, 'width'), style: common(styled, 'style'), opacity: common(styled, 'opacity') }}
+              canFill={colored.some(({ color }) => color !== 'transparent')}
+              isMac={isMac}
+              open={coloring}
+              onOpen={setColoring}
+              onFill={(fill) => {
+                setLastLook({ ...lastLook, fill });
+                const areas = colored.filter((area) => area.fill !== fill).map(({ id }) => id);
+                if (areas.length > 0) run({ name: 'setAreaFills', args: { areas, fill } });
+              }}
+              onLook={changeLook}
+              onFade={setFaded}
+            />
+          )}
+        </Panel>
+      )}
       {!picking && !isStill && (
         <Panel position="top-right" className={`ltp-side ${isAsking || isDetailing || isRecalling || isDefining ? 'ltp-wide' : ''}`}>
           {searching && (
@@ -1204,6 +1446,11 @@ function Pending({ kind: treeKind, typing, drawing, actions }: { kind: TreeKind;
       </div>
     </>
   );
+}
+
+/** What all of the items have in this place, or nothing if they differ. */
+function common<Item, Key extends keyof Item>(items: readonly Item[], key: Key): Item[Key] | undefined {
+  return items.every((item) => item[key] === items[0]![key]) ? items[0]?.[key] : undefined;
 }
 
 /** The latest version of a function, for listeners that outlast the drawing they were made in. */

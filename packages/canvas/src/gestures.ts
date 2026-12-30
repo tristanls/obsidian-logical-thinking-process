@@ -1,9 +1,9 @@
-import { apply, isNecessity } from '@ltp/engine';
-import type { Cause, Edit, Entity, Id, Tree } from '@ltp/engine';
+import { apply, equal, isNecessity } from '@ltp/engine';
+import type { Cause, CurvePoint, Edit, Entity, Id, Tree } from '@ltp/engine';
 import { isWayOut, linkWith } from './cloud.ts';
 import { heightOf, widthOf } from './drawing.ts';
 import type { Drawing, Heights, Placed } from './drawing.ts';
-import { findCause, listsOf } from './parts.ts';
+import { findCause, isCurve, listsOf } from './parts.ts';
 import type { List, Part } from './parts.ts';
 import { isObstacle, overlaps } from './seat.ts';
 import { REASONS } from './words.ts';
@@ -51,7 +51,7 @@ function breakAt(tree: Tree, injection: Id, to: Part, newId: NewId): Planned {
 export function connect(tree: Tree, from: Id, to: Part, newId: NewId): Planned {
   if (isWayOut(tree, from)) return breakAt(tree, from, to, newId);
   if (to.kind === 'entity' && isWayOut(tree, to.id)) return { refused: WAY_OUT };
-  if (to.kind === 'note' || to.kind === 'conflict' || to.kind === 'breaks') return { refused: 'An arrow leads to an entity, a group or another arrow.' };
+  if (isCurve(to) || to.kind === 'note' || to.kind === 'conflict' || to.kind === 'breaks') return { refused: 'An arrow leads to an entity, a group or another arrow.' };
   const owner = to.kind === 'entity' ? to.id : groupAt(tree, to);
   if (owner !== undefined && tree.kind === 'prt') {
     const [cause, effect] = [from, owner].map((id) => tree.entities.find((entity) => entity.id === id));
@@ -198,18 +198,19 @@ export function separate(tree: Tree, parts: readonly Part[]): Planned {
 
 /** What a new note is about: one part, several entities, or nothing. */
 export function noteOn(parts: readonly Part[]): { on?: Id; about: Id[] } | { refused: string } {
-  const ids = [...new Set(parts.filter(({ kind }) => kind !== 'note').map(({ id }) => id))];
+  const others = parts.filter((part) => part.kind !== 'note' && !isCurve(part));
+  const ids = [...new Set(others.map(({ id }) => id))];
   if (ids.length === 0) return { about: [] };
   if (ids.length === 1) return { on: ids[0]!, about: [] };
-  const isAboutEntities = parts.every(({ kind }) => kind === 'entity' || kind === 'note');
+  const isAboutEntities = others.every(({ kind }) => kind === 'entity');
   return isAboutEntities ? { about: ids } : { refused: 'A note about several things can only be about entities.' };
 }
 
 /**
  * Moves boxes to new places. One that is shown without a place of its own is given one, and thereby another ID,
- * which `renamed` holds. Without an edit, everything stands there already.
+ * which `renamed` holds. Curves change their points along with them. Without an edit, everything stands there already.
  */
-export function move(tree: Tree, boxes: readonly { id: string; of: Id; x: number; y: number }[], newId: () => Id): { edit?: Edit; renamed: Map<string, Id> } {
+export function move(tree: Tree, boxes: readonly { id: string; of: Id; x: number; y: number }[], newId: () => Id, curves: readonly { curve: Id; points: CurvePoint[]; nameAt?: CurvePoint }[] = []): { edit?: Edit; renamed: Map<string, Id> } {
   const places: { id: Id; of: Id; x: number; y: number }[] = [];
   const moves: { position: Id; x: number; y: number }[] = [];
   const renamed = new Map<string, Id>();
@@ -221,8 +222,12 @@ export function move(tree: Tree, boxes: readonly { id: string; of: Id; x: number
       places.push({ id: place, of, x, y });
     } else if (known.x !== Math.round(x) || known.y !== Math.round(y)) moves.push({ position: id, x, y });
   }
-  if (moves.length + places.length === 0) return { renamed };
-  return { edit: { name: 'moveTo', args: { moves, ...(places.length > 0 && { places }) } }, renamed };
+  const bent = curves.filter(({ curve, points }) => {
+    const known = tree.curves.find(({ id }) => id === curve);
+    return known !== undefined && !equal(known.points, points);
+  });
+  if (moves.length + places.length + bent.length === 0) return { renamed };
+  return { edit: { name: 'moveTo', args: { moves, ...(places.length > 0 && { places }), ...(bent.length > 0 && { curves: bent }) } }, renamed };
 }
 
 /** What deleting comes to: edits to run at once, and entities to archive once their outcome is known. */
@@ -231,7 +236,8 @@ export function removal(tree: Tree, parts: readonly Part[]): { edits: Edit[]; ar
   const archive = new Set<Entity>();
   const chosen = new Set(parts.map((part) => ('shape' in part ? part.shape : part.id)));
   for (const part of parts) {
-    if (part.kind === 'note') edits.push({ name: 'removeNote', args: { note: part.id } });
+    if (isCurve(part)) edits.push({ name: 'removeCurve', args: { curve: part.id } });
+    else if (part.kind === 'note') edits.push({ name: 'removeNote', args: { note: part.id } });
     else if (part.kind === 'conflict' || part.kind === 'breaks') edits.push({ name: 'removeRelation', args: { relation: part.id } });
     else if (part.kind !== 'entity') edits.push({ name: 'removeCause', args: { cause: part.id } });
     else {

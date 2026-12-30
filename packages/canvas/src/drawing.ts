@@ -1,6 +1,7 @@
 import { loops } from '@ltp/engine';
-import type { Cause, Citation, Entity, FreeNote, Group, Id, Loop, Relation, Tree } from '@ltp/engine';
+import type { Area as Enclosed, Boundary, Cause, Citation, Entity, FreeNote, Group, Id, Loop, Relation, Tree } from '@ltp/engine';
 import { arrowsInCloud, inColumns, sidesFacing } from './cloud.ts';
+import { boundsOf, placeOfName, trace } from './curve.ts';
 import { turnOf } from './route.ts';
 import type { Turn } from './route.ts';
 import { edgeOf, isObstacle, jointOf, linesOf, seated, sideOf } from './seat.ts';
@@ -34,7 +35,10 @@ export type Shape =
    */
   | ({ kind: 'return'; id: Id; cause: Citation; from: string; to: string; loop: Loop['kind']; says: string } & Area)
   /** Drawn around the entities that a free note is about. */
-  | ({ kind: 'outline'; id: string } & Area);
+  | ({ kind: 'outline'; id: string } & Area)
+  /** An area or a boundary that the author drew; `name` is where the name of an area stands, or would stand if it had one. */
+  | ({ kind: 'area'; id: Id; curve: Enclosed; name: Area } & Area)
+  | ({ kind: 'boundary'; id: Id; curve: Boundary } & Area);
 
 /** A line between two shapes, given by their IDs. */
 export interface Line {
@@ -143,10 +147,11 @@ export function draw(tree: Tree, heights: Heights, moved: ReadonlyMap<string, Po
     .map((box): Placed => (box.seat === undefined ? { ...box, ...moved.get(box.id) } : box));
   const boxes = new Map<Id, Placed[]>();
   for (const box of appearances) boxes.set(box.of, [...(boxes.get(box.of) ?? []), box]);
+  const curves = curvesOf(tree, appearances.map((box) => ({ x: box.x, y: box.y, width: widthOf(box), height: heightOf(box, heights) })), moved);
 
   if (tree.kind === 'ec') {
     const { stubs, lines } = arrowsInCloud(tree, boxes, heights, tree.entities.flatMap((entity) => conflicts(entity, boxes, heights, true)));
-    return { shapes: [...tree.notes.flatMap((note) => outline(note, boxes, heights)), ...appearances, ...stubs], lines, isSideways: true };
+    return { shapes: [...curves, ...tree.notes.flatMap((note) => outline(note, boxes, heights)), ...appearances, ...stubs], lines, isSideways: true };
   }
 
   const isHeld = (box: Placed) => isDragging && box.seat !== undefined && moved.has(box.id);
@@ -159,9 +164,27 @@ export function draw(tree: Tree, heights: Heights, moved: ReadonlyMap<string, Po
 
   const held = new Set(appearances.filter(isHeld).map(({ id }) => id));
   return {
-    shapes: [...tree.notes.flatMap((note) => outline(note, boxes, heights)), ...appearances.map((box) => (isHeld(box) ? { ...box, ...moved.get(box.id) } : box)), ...causes.shapes],
+    shapes: [...curves, ...tree.notes.flatMap((note) => outline(note, boxes, heights)), ...appearances.map((box) => (isHeld(box) ? { ...box, ...moved.get(box.id) } : box)), ...causes.shapes],
     lines: [...lines.filter(({ from, to }) => !held.has(from) && !held.has(to)), ...tree.entities.flatMap((entity) => conflicts(entity, boxes, heights))],
   };
+}
+
+/** The areas and boundaries, which lie behind everything else. */
+function curvesOf({ curves }: Tree, boxes: readonly Area[], moved: ReadonlyMap<string, Point>): Shape[] {
+  const placed = curves.map((curve) => {
+    const [traced, to] = [trace(curve.points, curve.kind === 'area'), moved.get(curve.id)];
+    if (to === undefined) return { curve, traced };
+    const { x, y } = boundsOf(traced);
+    const by = (point: Point) => ({ x: point.x + to.x - x, y: point.y + to.y - y });
+    const nameAt = curve.kind === 'area' ? curve.nameAt : undefined;
+    return { curve: { ...curve, points: curve.points.map(by), ...(nameAt && { nameAt: by(nameAt) }) }, traced: traced.map(by) };
+  });
+  return placed.map(({ curve, traced }): Shape => {
+    const bounds = boundsOf(traced);
+    if (curve.kind === 'boundary') return { kind: 'boundary', id: curve.id, curve, ...bounds };
+    const others = placed.filter((other) => other.curve !== curve && other.curve.kind === 'area').map((other) => other.traced);
+    return { kind: 'area', id: curve.id, curve, name: placeOfName(curve.name, traced, boxes, others, curve.nameAt), ...bounds };
+  });
 }
 
 /** The appearances of entities and free notes; those without a position stand in a row beneath the others, or in an Evaporating Cloud where their role belongs. */

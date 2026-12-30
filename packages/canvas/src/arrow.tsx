@@ -1,7 +1,7 @@
 import { Position, getBezierPath } from '@xyflow/react';
 import type { Id } from '@ltp/engine';
 import type { Drawing, Point } from './drawing.ts';
-import { partOfLine, partOfShape } from './parts.ts';
+import { isCurve, partOfLine, partOfShape } from './parts.ts';
 import type { Part } from './parts.ts';
 import { scrawl } from './sketch.ts';
 
@@ -19,8 +19,11 @@ export interface Arrow {
   refused: string | undefined;
 }
 
-/** What is drawn at a place on the screen; an outline does not count, because it only surrounds. */
-export function partUnder(container: Element, { shapes, lines }: Drawing, at: Point): Part | undefined {
+/**
+ * What is drawn at a place on the screen; an outline does not count, because it only surrounds.
+ * A curve lies behind everything else, so it counts only if it is asked for, and an arrow is not released on it.
+ */
+export function partUnder(container: Element, { shapes, lines }: Drawing, at: Point, isCurveMeant = false): Part | undefined {
   for (const element of container.ownerDocument.elementsFromPoint(at.x, at.y)) {
     if (!container.contains(element)) continue;
     const drawn = element.closest<HTMLElement | SVGElement>('.react-flow__node, .react-flow__edge');
@@ -32,7 +35,7 @@ export function partUnder(container: Element, { shapes, lines }: Drawing, at: Po
     } else {
       const shape = shapes.find((one) => one.id === id);
       const part = shape && partOfShape(shape);
-      if (part !== undefined) return part;
+      if (part !== undefined && (isCurveMeant || !isCurve(part))) return part;
     }
   }
   return undefined;
