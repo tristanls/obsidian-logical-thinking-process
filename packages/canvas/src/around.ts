@@ -21,12 +21,12 @@ const BETWEEN_NOTES = 20;
 
 export const isBox = (shape: Shape): shape is Box => shape.kind === 'entity' || shape.kind === 'note';
 
-/** The boxes that the lines from a shape lead to, or those from which lines come to it, past any marks between them; the latter from left to right. */
+/** The boxes that the lines from a shape lead to, or those from which lines come to it, past any marks between them; the latter from left to right. An arrow that leads back in a loop is left out. */
 export function along({ shapes, lines }: Drawing, from: string, way: 'up' | 'down'): Box[] {
   const byId = new Map(shapes.map((shape) => [shape.id, shape]));
   const next = (id: string): string[] =>
     lines
-      .filter(({ kind, from, to }) => kind !== 'conflict' && kind !== 'breaks' && (way === 'up' ? from : to) === id)
+      .filter(({ kind, from, to, back }) => back === undefined && kind !== 'conflict' && kind !== 'breaks' && (way === 'up' ? from : to) === id)
       .map(({ from, to }) => (way === 'up' ? to : from));
   const reached = (id: string): Box[] =>
     next(id).flatMap((other) => {

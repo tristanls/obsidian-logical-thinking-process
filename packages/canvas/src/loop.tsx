@@ -1,40 +1,27 @@
-import type { Edit, Entity, Id, Loop } from '@ltp/engine';
+import type { Citation, Edit, Entity, Id, Loop } from '@ltp/engine';
 import type { Actions } from './actions.ts';
 import { saying } from './assumptions.tsx';
 import { Field, Part } from './details.tsx';
 import type { Unkept } from './details.tsx';
+import { SIGN } from './drawing.ts';
+import type { Point } from './drawing.ts';
+import { Notes, notesOf } from './notes.tsx';
 import type { Round } from './round.ts';
 
 const SIGNS: Record<Loop['kind'], string> = { positive: '↻ +', negative: '↻ −' };
 export const LOOP_NAMES: Record<Loop['kind'], string> = { positive: 'Positive loop', negative: 'Negative loop' };
 
-/** Where the upper end of an arrow that closes a loop leads. */
-export interface Back {
-  cause: Id;
-  loop: Loop['kind'];
-  /** The box at the other end, and the number in it. */
-  to: string;
-  number: string;
-}
-
-/** At the top of a box, one for each entity beneath it to which a loop leads back. */
-export function Backs({ backs, actions }: { backs: readonly Back[]; actions: Actions }) {
-  if (backs.length === 0) return null;
+/** Stands on the arrow that leads back in a loop: a click reads the loop aloud, and the wording of the author stands beneath the kind of loop. */
+export function LoopSign({ cause: { id, notes, unread }, loop, at, selected, actions }: { cause: Citation; loop: Loop['kind']; at: Point; selected: boolean; actions: Actions }) {
+  const [wording, ...others] = notes;
+  const says = `${LOOP_NAMES[loop]}: read it aloud`;
   return (
-    <span className="ltp-backs nopan nodrag" onDoubleClick={(event) => event.stopPropagation()}>
-      {backs.map(({ cause, loop, to, number }) => (
-        <button key={cause} type="button" className={`ltp-${loop}`} title={`${LOOP_NAMES[loop]}: leads back to ${number}`} onClick={() => actions.visit(to)}>{SIGNS[loop]} to {number}</button>
-      ))}
-    </span>
-  );
-}
-
-/** What the sign beneath the effect says above its text: the kind of loop, which opens the reading, and the cause, which leads there. */
-export function From({ cause, loop, from, number, actions }: { cause: Id; loop: Loop['kind']; from: string; number: string; actions: Actions }) {
-  return (
-    <div className="ltp-from nopan nodrag">
-      <button type="button" title={`${LOOP_NAMES[loop]}: read it aloud`} aria-label={`${LOOP_NAMES[loop]}: read it aloud`} onClick={() => actions.read(cause)}>{SIGNS[loop]}</button>
-      <button type="button" className="ltp-link" title={`Go to ${number}`} onClick={() => actions.visit(from)}>from {number}</button>
+    <div className={`ltp-loop-sign ${selected ? 'ltp-selected' : ''} nopan nodrag`} style={{ transform: `translate(-50%, -50%) translate(${at.x}px, ${at.y}px)`, ...(wording && { width: SIGN.worded }) }}>
+      <button type="button" title={says} aria-label={says} onClick={() => actions.read(id)}>{SIGNS[loop]}</button>
+      {wording !== undefined && (
+        <div className="ltp-says" style={{ WebkitLineClamp: SIGN.lines, lineHeight: `${SIGN.line}px` }} title={wording.text} onDoubleClick={({ currentTarget }) => actions.editNote(wording.id, wording.text, currentTarget)}>{wording.text}</div>
+      )}
+      <Notes notes={notesOf({ notes: others, unread })} actions={actions} />
     </div>
   );
 }

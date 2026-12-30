@@ -2,15 +2,13 @@ import { Handle, Position } from '@xyflow/react';
 import type { Node, NodeProps } from '@xyflow/react';
 import { useMemo } from 'react';
 import type { CSSProperties } from 'react';
-import type { Elsewhere, Entity, Fill, FreeNote, Look, Loop, State, TreeKind } from '@ltp/engine';
+import type { Elsewhere, Entity, Fill, FreeNote, Look, State, TreeKind } from '@ltp/engine';
 import type { Actions } from './actions.ts';
-import { HEIGHT, RETURN, widthOf } from './drawing.ts';
+import { HEIGHT, widthOf } from './drawing.ts';
 import type { Shape } from './drawing.ts';
 import { Editor } from './editor.tsx';
 import { classesOf, NumberOf, radiusOf, Said } from './entity.tsx';
 import { Frame } from './frame.tsx';
-import { Backs, From } from './loop.tsx';
-import type { Back } from './loop.tsx';
 import { Notes, notesOf } from './notes.tsx';
 import { curvePath } from './curve.ts';
 import { colorStyle } from './picker.tsx';
@@ -33,11 +31,6 @@ export type ShapeNode = Node<
     typing: string | undefined;
     /** An arrow would be released on it. */
     isTarget: boolean;
-    /** The kind of loop that the entity is a part of, and the arrows that lead back down from it. */
-    loop: Loop['kind'] | undefined;
-    backs: readonly Back[];
-    /** The number of the entity from which the sign of a loop leads. */
-    from: string | undefined;
     /** At which of its edges an obstacle lies in front of it. */
     covered: string;
     /** Arrows can be drawn from its edge. */
@@ -63,10 +56,10 @@ const MORE = scrawl('M6 34 L6 3 M1.5 9 L6 2 L10.5 9', 'more', true);
 
 const SIDES = ['top', 'right', 'bottom', 'left'];
 
-export function EntityView({ selected, height = HEIGHT, data: { shape, kind, entity, violatedBy, state: value, isProvisional, typing, isTarget, loop, backs, covered, isSource, actions } }: Props) {
+export function EntityView({ selected, height = HEIGHT, data: { shape, kind, entity, violatedBy, state: value, isProvisional, typing, isTarget, covered, isSource, actions } }: Props) {
   if (entity === undefined) return null;
   const { id, number, text } = entity;
-  const marks = `${selected ? 'ltp-selected' : ''} ${isTarget ? 'ltp-target' : ''} ${covered} ${loop === undefined ? '' : `ltp-in-loop ltp-${loop}`}`;
+  const marks = `${selected ? 'ltp-selected' : ''} ${isTarget ? 'ltp-target' : ''} ${covered}`;
   const fixed = kind === 'ec' ? { x: shape.x, y: shape.y + height / 2 } : { x: shape.x + widthOf(shape) / 2, y: shape.y };
   return (
     <div className={`${classesOf(kind, entity, value)} ${marks}`}>
@@ -77,7 +70,6 @@ export function EntityView({ selected, height = HEIGHT, data: { shape, kind, ent
       {isSource && SIDES.map((side) => (
         <div key={side} className={`ltp-edge ltp-edge-${side} nodrag nopan`} onPointerDown={(event) => actions.hold(event, { kind: 'new', from: id, fixed })} />
       ))}
-      <Backs backs={backs} actions={actions} />
       <Notes notes={notesOf(entity)} actions={actions} />
       {entity.servesMore && (
         <svg className="ltp-more" viewBox="0 0 12 34" role="img" aria-label="Also serves something not shown"><path d={MORE} /></svg>
@@ -118,31 +110,6 @@ export function StubView({ selected, data: { shape, kind, isTarget, actions } }:
       <Frame path={boxPath(shape.width, shape.height, radiusOf(kind, 6))} of={shape.id} isBroken />
       {shape.number ?? '?'}
       <Notes notes={notesOf(shape.cause)} actions={actions} />
-      <Ends />
-    </div>
-  );
-}
-
-/** A cause that stands above its effect, because a loop leads back from it. */
-export function ReturnView({ selected, data: { shape, from, isTarget, actions } }: Props) {
-  if (shape.kind !== 'return') return null;
-  const { cause, loop, says } = shape;
-  const [wording, ...notes] = notesOf(cause);
-  const id = wording?.id;
-  const isWorded = cause.notes.length > 0;
-  return (
-    <div className={`ltp-return ltp-${loop} ${selected ? 'ltp-selected' : ''} ${isTarget ? 'ltp-target' : ''}`}>
-      <Frame path={boxPath(shape.width, shape.height, 14)} of={shape.id} />
-      <From cause={cause.id} loop={loop} from={shape.from} number={from ?? ''} actions={actions} />
-      <div
-        className={`ltp-says ${isWorded ? 'ltp-worded' : ''}`}
-        style={{ WebkitLineClamp: RETURN.lines, lineHeight: `${RETURN.line}px` }}
-        title={says}
-        onDoubleClick={({ currentTarget }) => isWorded && id !== undefined && actions.editNote(id, says, currentTarget)}
-      >
-        {says}
-      </div>
-      <Notes notes={isWorded ? notes : notesOf(cause)} actions={actions} />
       <Ends />
     </div>
   );

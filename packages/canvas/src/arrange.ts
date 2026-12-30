@@ -79,13 +79,13 @@ export function arrange(drawing: Drawing, sizes: Sizes, root: string, drift: Dri
     if (isBox(shape)) return row.has(shape.id) ? [] : [{ id: shape.id, x: shape.x, y: shape.y, width: sizes.get(shape.id)?.width ?? widthOf(shape), height: heightOf(shape.id) }];
     return along(drawing, shape.id, 'up').some(({ id }) => row.has(id)) ? [] : [shape];
   });
-  const linesIn = drawing.lines.flatMap(({ kind, from, to, start, end }) => {
-    if (kind === 'conflict' || !boxes.has(from) || row.has(from)) return [];
+  const linesIn = drawing.lines.flatMap(({ kind, from, to, start, end, back }) => {
+    if (kind === 'conflict' || back !== undefined || !boxes.has(from) || row.has(from)) return [];
     const effect = boxes.get(to) ?? along(drawing, to, 'up')[0];
     return effect !== undefined && row.has(effect.id) ? [{ effect, start, end }] : [];
   });
-  const linesOf = new Map([...own].map((id) => [id, drawing.lines.flatMap(({ kind, from, to, end }) => {
-    if (kind === 'conflict' || from !== id) return [];
+  const linesOf = new Map([...own].map((id) => [id, drawing.lines.flatMap(({ kind, from, to, end, back }) => {
+    if (kind === 'conflict' || back !== undefined || from !== id) return [];
     const effect = boxes.get(to) ?? along(drawing, to, 'up')[0]!;
     return row.get(effect.id)! < row.get(id)! ? [{ effect, end }] : [];
   })]));
@@ -248,7 +248,7 @@ function supportingOnly(drawing: Drawing, root: string, branch: readonly string[
 /** From the lower edge of an effect past the ovals, marks and `?` beneath it. */
 function roomForMarks({ shapes, lines }: Drawing, effect: Box, height: number): number {
   const bottomOf = (id: string): number[] =>
-    lines.filter(({ kind, to }) => kind !== 'conflict' && to === id).flatMap(({ from }) => {
+    lines.filter(({ kind, to, back }) => kind !== 'conflict' && back === undefined && to === id).flatMap(({ from }) => {
       const shape = shapes.find((one) => one.id === from);
       return shape !== undefined && 'height' in shape ? [shape.y + shape.height, ...bottomOf(from)] : [];
     });

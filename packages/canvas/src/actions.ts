@@ -12,8 +12,6 @@ export interface Actions {
   holdName: (event: PointerEvent, area: Id) => void;
   /** Shows what is assumed behind an arrow or a conflict, by the ID of its line. */
   assume: (line: string) => void;
-  /** Selects a box and brings it into view. */
-  visit: (shape: string) => void;
   /** Reads a loop aloud, by the arrow that closes it. */
   read: (cause: Id) => void;
   /** Reports what is in the open text box. */

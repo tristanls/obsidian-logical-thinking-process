@@ -2,7 +2,7 @@ import { Controls as ViewControls, getViewportForBounds, Panel, ReactFlow, Viewp
 import type { Node, OnEdgesChange, OnNodeDrag, OnNodesChange, ReactFlowInstance, Viewport } from '@xyflow/react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react';
-import { equal, loops, stateOf, USUAL_LOOK } from '@ltp/engine';
+import { equal, stateOf, USUAL_LOOK } from '@ltp/engine';
 import type { Area, Color, Curve, Edit, Entity, Fill, Id, Look, Role, Store, TreeKind } from '@ltp/engine';
 import type { Actions } from './actions.ts';
 import { Bends, Drawn } from './bending.tsx';
@@ -16,7 +16,7 @@ import { colorOfNew, customIn } from './colors.ts';
 import type { Purpose } from './colors.ts';
 import { boundsOf, canHoldName, trace } from './curve.ts';
 import type { Rectangle } from './curve.ts';
-import { BOX_WIDTH, draw, extent, HEIGHT, heightOf, widthOf } from './drawing.ts';
+import { BOX_WIDTH, draw, extent, HEIGHT, heightOf, middleOfLine, widthOf } from './drawing.ts';
 import type { Drawing, Placed, Point, Shape } from './drawing.ts';
 import { Details, useUnkept } from './details.tsx';
 import { drift } from './drift.ts';
@@ -32,7 +32,6 @@ import type { Target } from './link.ts';
 import { LineView } from './line.tsx';
 import type { LineEdge } from './line.tsx';
 import { LOOP_NAMES, Reading } from './loop.tsx';
-import type { Back } from './loop.tsx';
 import { Questions, ShownContext, useLeft } from './lists.tsx';
 import type { Others, Shown } from './lists.tsx';
 import { dropWith, forCanvas, forCurves, forEntities, forGroup, forNotes } from './menu.ts';
@@ -49,7 +48,7 @@ import { linked, search } from './search.ts';
 import { edgeOf } from './seat.ts';
 import { boxPath } from './sketch.ts';
 import { roundOf } from './round.ts';
-import { CurveView, EntityView, MarkView, NoteView, OutlineView, ReturnView, StubView } from './shapes.tsx';
+import { CurveView, EntityView, MarkView, NoteView, OutlineView, StubView } from './shapes.tsx';
 import type { ShapeNode } from './shapes.tsx';
 import { stretch } from './stretch.ts';
 import { Styling } from './styling.tsx';
@@ -103,7 +102,7 @@ export interface Controls {
   awaited?: string | undefined;
 }
 
-const nodeTypes = { entity: EntityView, note: NoteView, mark: MarkView, stub: StubView, return: ReturnView, outline: OutlineView, area: CurveView, boundary: CurveView };
+const nodeTypes = { entity: EntityView, note: NoteView, mark: MarkView, stub: StubView, outline: OutlineView, area: CurveView, boundary: CurveView };
 const edgeTypes = { line: LineView };
 const WITHOUT_NAME = { hideAttribution: true };
 /** Commands that change nothing in the tree. */
@@ -338,8 +337,7 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
   const placeOf = (part: Part): Point => {
     const shape = drawing.shapes.find(({ id }) => id === ('shape' in part ? part.shape : part.id));
     if (shape !== undefined) return { x: shape.x + widthOf(shape), y: shape.y };
-    const { start, end } = drawing.lines.find(({ of }) => of.id === part.id)!;
-    return { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
+    return middleOfLine(drawing.lines.find(({ of }) => of.id === part.id)!);
   };
   const pointed = (): Point => {
     const { left, top, width, height } = container.current!.getBoundingClientRect();
@@ -427,6 +425,16 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
     const [first] = places;
     if (!isVisible && first !== undefined) void setCenter(first.x + BOX_WIDTH / 2 + covered() / 2 / zoom, first.y + HEIGHT / 2, { zoom, duration: 200 });
   };
+  /** Brings an area into view as a whole if a part of it is outside; the zoom changes only if there is no room for it. */
+  const showWhole = ({ x, y, width, height }: ReturnType<typeof extent>) => {
+    const { left, right: edge, top, bottom } = container.current!.getBoundingClientRect();
+    const [wide, high] = [edge - covered() - left, bottom - top];
+    const { getZoom, flowToScreenPosition, setCenter } = flow.current!;
+    const [from, to] = [flowToScreenPosition({ x, y }), flowToScreenPosition({ x: x + width, y: y + height })];
+    if (from.x >= left && to.x <= left + wide && from.y >= top && to.y <= bottom) return;
+    const zoom = Math.max(LEAST_ZOOM, Math.min(getZoom(), wide / (width + 2 * AROUND), high / (height + 2 * AROUND)));
+    void setCenter(x + width / 2 + covered() / 2 / zoom, y + height / 2, { zoom, duration: 200 });
+  };
   const select = (shape: string | undefined, least?: number) => {
     const found = drawing.shapes.find(({ id }) => id === shape);
     if (found === undefined) return;
@@ -482,8 +490,8 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
   const [selected, ...more] = partsOf(drawing, selection);
   /** The arrow or conflict whose assumptions can be shown. */
   const link = selected === undefined || more.length > 0 ? undefined : linkWith(tree, selected.id);
-  /** The sign of a loop that is selected, and the loop as it is read. */
-  const closing = more.length > 0 ? undefined : drawing.shapes.find((shape): shape is Extract<Shape, { kind: 'return' }> => shape.kind === 'return' && shape.id === selected?.id);
+  /** The arrow that leads back in a loop, if it is selected, and the loop as it is read. */
+  const closing = more.length > 0 ? undefined : drawing.lines.find(({ id, back }) => back !== undefined && id === selected?.id);
   const round = useMemo(() => closing && roundOf(tree, closing.id), [tree, closing?.id]);
   const read = (cause: Id) => {
     if (picking) return picking.onPick(findCause(tree, cause)!.list.effect.id);
@@ -491,12 +499,6 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
     setSelection(new Set([cause]));
     setAssumed({});
     setDetails(true);
-  };
-  const visit = (shape: string) => {
-    const found = drawing.shapes.find(({ id }) => id === shape);
-    if (picking && found !== undefined && 'of' in found) return picking.onPick(found.of);
-    finish();
-    select(shape, READABLE);
   };
   const visitNumber = (number: string) => {
     if (flow.current === undefined) {
@@ -525,7 +527,9 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
     if (!isDetailing) return;
     // The panel may have come to lie over the entity that it is about.
     const ends = drawing.lines.filter(({ id }) => selection.has(id)).flatMap(({ from, to }) => [to, from]);
-    show(drawing.shapes.filter(({ id }) => selection.has(id) || ends.includes(id)));
+    const shapes = drawing.shapes.filter(({ id }) => selection.has(id) || ends.includes(id));
+    if (closing === undefined) show(shapes);
+    else showWhole(extent({ shapes, lines: [closing] }, heights));
     const { current } = container;
     (current!.querySelector<HTMLElement>('.ltp-adding textarea') ?? current!.querySelector<HTMLElement>('.ltp-details input'))?.focus({ preventScroll: true });
   }, [isDetailing, assumed]);
@@ -793,9 +797,9 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
     // Around a drawing in which an entity is picked, the page goes there itself.
     if (!picking) controls.visit = visitNumber;
   });
-  const now = useRef({ hold, holdName, finish, onFollow, start, assume, read, visit });
+  const now = useRef({ hold, holdName, finish, onFollow, start, assume, read });
   useLayoutEffect(() => {
-    now.current = { hold, holdName, finish, onFollow, start, assume, read, visit };
+    now.current = { hold, holdName, finish, onFollow, start, assume, read };
   });
   const actions = useMemo<Actions>(
     () => ({
@@ -804,7 +808,6 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
       holdName: (event, area) => now.current.holdName(event, area),
       assume: (line) => now.current.assume(line),
       read: (cause) => now.current.read(cause),
-      visit: (shape) => now.current.visit(shape),
       typed: (text) => {
         if (open.current !== undefined) open.current = { ...open.current, text };
       },
@@ -845,14 +848,6 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
       if (!('seat' in shape) || shape.seat?.plane !== 'front') continue;
       for (const on of shape.seat.on) covered.set(on, `${covered.get(on) ?? ''} ltp-covered-${edgeOf(shape, drawing.shapes.find((box): box is Placed => box.id === on)!, heights)}`);
     }
-    const looped = new Map(loops(tree).flatMap(({ entities, kind }) => entities.map((id) => [id, kind] as const)));
-    const numberAt = new Map(drawing.shapes.flatMap((shape) => ('of' in shape ? [[shape.id, entities.get(shape.of)?.number ?? '']] : [])));
-    const backs = new Map<string, Back[]>();
-    for (const shape of drawing.shapes) {
-      if (shape.kind !== 'return') continue;
-      const { id: cause, loop, from, to } = shape;
-      backs.set(from, [...(backs.get(from) ?? []), { cause, loop, to, number: numberAt.get(to)! }]);
-    }
     const dataOf = (shape: Shape): ShapeNode['data'] => {
       const of = 'of' in shape ? shape.of : '';
       const entity = entities.get(of);
@@ -863,9 +858,6 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
         isProvisional: entity !== undefined && !shown.known.has(of),
         typing: typing !== undefined && 'shape' in typing && typing.shape === shape.id ? typing.text : undefined,
         isTarget: landed?.on === shape.id || (target !== undefined && ('shape' in target ? target.shape : target.id) === shape.id),
-        loop: looped.get(of),
-        backs: backs.get(shape.id) ?? [],
-        from: shape.kind === 'return' ? numberAt.get(shape.from) : undefined,
         covered: covered.get(shape.id) ?? '',
         isSource: !isReadOnly && tool !== 'pan',
       };
@@ -1219,7 +1211,7 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
               }}
             >
               <header>
-                <strong>{closing !== undefined ? LOOP_NAMES[closing.loop] : link !== undefined ? `Assumptions: ${link.entity.number} ${link.kind} ${link.other.number}` : only === undefined ? 'Details' : `Details of ${only.number}`}</strong>
+                <strong>{closing !== undefined ? LOOP_NAMES[closing.loop!] : link !== undefined ? `Assumptions: ${link.entity.number} ${link.kind} ${link.other.number}` : only === undefined ? 'Details' : `Details of ${only.number}`}</strong>
                 <button type="button" aria-label="Close details" onClick={() => setDetails(false)}>✕</button>
               </header>
               <div className="ltp-page">

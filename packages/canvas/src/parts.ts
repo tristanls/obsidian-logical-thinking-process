@@ -7,7 +7,7 @@ export type Part =
   | { kind: 'entity' | 'note'; id: Id; shape: string }
   /** The AND oval or MAG mark of a group. */
   | { kind: 'mark'; id: Id }
-  /** A cause by its line, or by its `?`, its number or the sign of a loop where it has no line to a box. */
+  /** A cause by its line, or by its `?` or its number where it has no line to a box. */
   | { kind: 'cause'; id: Id }
   | { kind: 'conflict'; id: Id }
   /** That an injection breaks an assumption. */
@@ -23,7 +23,6 @@ export function partOfShape(shape: Shape): Part | undefined {
     case 'mark':
       return { kind: 'mark', id: shape.id };
     case 'stub':
-    case 'return':
       return { kind: 'cause', id: shape.id };
     case 'area':
     case 'boundary':

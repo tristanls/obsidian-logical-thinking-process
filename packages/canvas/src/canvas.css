@@ -12,8 +12,7 @@
   --ltp-line: var(--text-muted, #555);
   --ltp-conflict: var(--text-error, #c33);
   --ltp-way-out: var(--color-blue, #27c);
-  --ltp-positive: var(--color-green, #2a7);
-  --ltp-negative: var(--color-red, #c33);
+  --ltp-back: var(--text-normal, #222);
   --ltp-box: var(--background-primary, #fff);
   --ltp-shaded: var(--background-secondary, #eee);
   --ltp-chosen: var(--interactive-accent, #75c);
@@ -22,7 +21,7 @@
 }
 
 /* The drawing looks as if made by hand; the panels, menus and lists around it do not. */
-.ltp-tree :is(.react-flow__node, .ltp-pending, .ltp-line-notes) { font-family: Excalifont, var(--font-interface, sans-serif); }
+.ltp-tree :is(.react-flow__node, .ltp-pending, .ltp-line-notes, .ltp-loop-sign) { font-family: Excalifont, var(--font-interface, sans-serif); }
 /* The font has no bold letters, and those that a browser makes up are hard to read when small. */
 .ltp-tree :is(.react-flow__node, .ltp-pending, .ltp-line-notes) :is(.ltp-number, .ltp-mark, button) { font-weight: 400; }
 /* An outline drawn by hand takes the place of the border, which stays, unseen, because it is a part of the size. */
@@ -118,20 +117,13 @@
   font-weight: 600;
 }
 
-/* A reinforcing loop stands out from the rest of the tree; the signs + and − say the same as its color. */
-.ltp-positive { --ltp-loop: var(--ltp-positive); }
-.ltp-negative { --ltp-loop: var(--ltp-negative); }
-.ltp-role-none.ltp-in-loop { --ltp-ink: var(--ltp-loop); }
-.ltp-return { position: relative; display: flex; flex-direction: column; box-sizing: border-box; width: 100%; height: 100%; padding: 2.5px 12.5px; --ltp-ink: var(--ltp-loop); --ltp-ink-width: 2.5px; --ltp-fill: var(--ltp-box); font-size: 13px; text-align: center; }
-.ltp-from { flex: none; display: flex; justify-content: center; align-items: center; gap: 8px; height: 26px; }
-.ltp-from button { all: unset; pointer-events: all; cursor: pointer; font-weight: 600; }
-.ltp-from button:first-child { padding: 0 8px; border-radius: 9px; background: var(--ltp-loop); color: #fff; line-height: 19px; }
-.ltp-from button.ltp-link { color: var(--ltp-loop); text-decoration: underline; }
-.ltp-says { display: -webkit-box; margin: auto 0; overflow: hidden; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
-.ltp-worded { font-weight: 600; }
-.ltp-backs { position: absolute; right: 14px; bottom: 100%; display: flex; gap: 4px; }
-.ltp-backs button { all: unset; pointer-events: all; cursor: pointer; padding: 0 8px; border-radius: 8px 8px 0 0; background: var(--ltp-loop); color: #fff; font-size: 13px; font-weight: 600; line-height: 21px; }
-.ltp-from button:focus-visible, .ltp-backs button:focus-visible { outline: 2px solid var(--ltp-chosen); outline-offset: 2px; }
+/* On the arrow that leads back; an outline of the color of the canvas sets it off from the line. */
+.ltp-loop-sign { position: absolute; display: flex; flex-direction: column; align-items: center; box-sizing: border-box; font-size: 13px; text-align: center; }
+/* React Flow raises a selected line above everything else. */
+.ltp-loop-sign.ltp-selected { z-index: 1001; }
+.ltp-loop-sign > button { all: unset; pointer-events: all; cursor: pointer; padding: 0 9px; border-radius: 11px; background: var(--ltp-back); box-shadow: 0 0 0 2px var(--ltp-box); color: var(--ltp-box); font-size: 14px; font-weight: 600; line-height: 22px; white-space: nowrap; }
+.ltp-loop-sign > button:focus-visible { outline: 2px solid var(--ltp-chosen); outline-offset: 2px; }
+.ltp-says { display: -webkit-box; margin-top: 1px; padding: 0 6px; border-radius: 6px; overflow: hidden; -webkit-box-orient: vertical; overflow-wrap: anywhere; background: var(--ltp-box); color: var(--ltp-back); font-weight: 600; pointer-events: all; }
 
 .ltp-note { max-width: 480px; white-space: pre-wrap; font-size: 16px; line-height: 1.3; }
 .ltp-outline { --ltp-ink: var(--text-faint, #999); --ltp-ink-width: 2px; --ltp-fill: none; position: relative; width: 100%; height: 100%; }
@@ -155,7 +147,8 @@
 .ltp-curve.ltp-selected > .ltp-area-name { outline: 2px solid var(--ltp-chosen); }
 
 .ltp-tree .ltp-line { --ltp-ink: var(--ltp-line); stroke: var(--ltp-ink); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.ltp-tree .ltp-line.ltp-in-loop { --ltp-ink: var(--ltp-loop); stroke-width: 4; }
+/* Only the arrow that leads back in a loop stands out; what leads up to it looks like everything else. */
+.ltp-tree .ltp-line.ltp-back { --ltp-ink: var(--ltp-back); stroke-width: 4; }
 .ltp-tree .ltp-conflict { --ltp-ink: var(--ltp-conflict); stroke-dasharray: 7 6; }
 .ltp-tree .ltp-breaks { --ltp-ink: var(--ltp-way-out); stroke-dasharray: 1 6; stroke-width: 2; }
 /* What rests on a broken assumption no longer has to be so. */
@@ -171,6 +164,7 @@
 
 .ltp-notes { position: absolute; top: -10px; right: -10px; font-weight: 400; text-align: left; }
 .ltp-line-notes .ltp-notes { position: static; }
+.ltp-loop-sign .ltp-notes { top: 0; right: auto; left: calc(50% + 28px); }
 .ltp-notes > button { all: unset; pointer-events: all; cursor: pointer; width: 22px; height: 22px; border: 1px solid var(--ltp-line); border-radius: 50%; background: var(--ltp-box); text-align: center; font-size: 13px; line-height: 22px; }
 .ltp-notes-open { position: absolute; top: 26px; left: 0; z-index: 10; display: grid; gap: 8px; width: 280px; max-height: 300px; overflow: auto; padding: 8px 10px; border: 1px solid var(--ltp-line); border-radius: 6px; background: var(--ltp-box); font-size: 14px; white-space: pre-wrap; pointer-events: all; }
 .ltp-notes-open > span + span { padding-top: 8px; border-top: 1px solid var(--ltp-line); }
@@ -181,7 +175,7 @@
 
 .ltp-note.ltp-selected { outline: 2px solid var(--ltp-chosen); outline-offset: 4px; border-radius: 2px; }
 .ltp-tree .ltp-line.ltp-selected { --ltp-ink: var(--ltp-chosen); stroke-width: 3; }
-.ltp-tree .ltp-line.ltp-in-loop.ltp-selected { stroke-width: 5; }
+.ltp-tree .ltp-line.ltp-back.ltp-selected { stroke-width: 5; }
 .ltp-tree .ltp-line.ltp-head { fill: var(--ltp-ink); stroke-width: 1.5; stroke-dasharray: none; }
 .ltp-provisional { font-style: italic; }
 

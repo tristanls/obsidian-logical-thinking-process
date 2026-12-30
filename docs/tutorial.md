@@ -134,18 +134,18 @@ Some effects feed their own causes.
 The late cakes make everyone hurry, cakes are spoiled and baked again, and that fills the oven even more.
 
 Draw the arrow from the last effect back to the first cause, as any other arrow.
-The loop now stands out: red with a minus because it makes things worse, or green with a plus if it makes them better.
-No line leads back down; the sign beneath the oven and the tab on the upper box name each other, and a click on either name goes there.
+The thick arrow that leads back shows the loop, with a minus because it makes things worse, or a plus if it makes them better.
+The arrow finds its own way around the boxes, also when they are moved.
 
-![An arrow is drawn down to the first cause, and the loop is colored](tutorial/close-loop.gif)
+![An arrow is drawn down to the first cause, and leads back thick and black](tutorial/close-loop.gif)
 
 ### Read a loop aloud
 
-1. Click `↻` on the sign.
+1. Click `↻` on the arrow that leads back.
    The loop is read at the right, one step after another.
 2. To put the last step in other words, type them and press Enter.
 
-The sign now shows these words.
+The arrow now shows these words.
 
 ![The loop is read aloud, and its last step gets words of its own](tutorial/word-loop.gif)
 
@@ -321,9 +321,9 @@ A Future Reality Tree (FRT) leads from an injection up to the desired effects (D
 
 A change lasts if its effects keep it going.
 Customers who get their cakes in time order the next one days ahead, and that leaves even more room in the oven.
-Draw this arrow back down to close a [loop](#close-a-loop): it is green with a plus, because it feeds what is wanted.
+Draw this arrow back down to close a [loop](#close-a-loop): it has a plus, because it feeds what is wanted.
 
-![An arrow is drawn down to an earlier effect, and the loop turns green](tutorial/positive-loop.gif)
+![An arrow is drawn down to an earlier effect, and the arrow that leads back has a plus](tutorial/positive-loop.gif)
 
 If a change is given up, right-click it and choose **Dropped…**.
 The effects that lose their support are listed, and those that stay checked are dropped with it.

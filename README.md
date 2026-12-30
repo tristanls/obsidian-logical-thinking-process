@@ -74,7 +74,7 @@ In the drawing itself:
 - Click **Details** at the top right, or press `I`, for the reservations, owner, due date, links and relations of the selected entity.
 - Click **Archive** at the top right, or press `E`, for the entities that were taken off the drawing, with what became of them.
 - In an Evaporating Cloud, click the number on an arrow or on the conflict for the assumptions behind it.
-- In a reinforcing loop, click `↻ to` on the upper box or **from** on the sign beneath the lower one to go to the other end, and `↻` on the sign to read the loop aloud.
+- In a reinforcing loop, click `↻` on the arrow that leads back to read the loop aloud.
 - In a Goal Tree, click **System** at the top right, or press `S`, for what is in the span of control, the sphere of influence and the external environment.
 - Click **mirrors**, **same as**, **violates** or **violated by** in a box to open the other tree at that entity.
 - Click the pencil on a box, mark or line to read its notes.
@@ -94,7 +94,7 @@ In the drawing itself:
 | MAG | Each of these causes contributes a part |
 | `?` | Causes not yet considered |
 | Number in a small dashed box | A cause that is in the archive |
-| Thick red or green arrows, with `↻ −` or `↻ +` | Negative or positive reinforcing loop; the signs replace the arrow that would lead back down |
+| Thick arrow that leads back, with `↻ −` or `↻ +` | Negative or positive reinforcing loop |
 | Dashed red line | The two entities conflict |
 | Number in a circle on a line | How many assumptions stand behind it; blue if one of them is broken |
 | Dotted blue line | The injection breaks an assumption behind the arrow or conflict |

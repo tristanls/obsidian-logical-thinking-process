@@ -2,8 +2,10 @@ import { loops } from '@ltp/engine';
 import type { Area as Enclosed, Boundary, Cause, Citation, Entity, FreeNote, Group, Id, Loop, Relation, Tree } from '@ltp/engine';
 import { arrowsInCloud, inColumns, sidesFacing } from './cloud.ts';
 import { boundsOf, placeOfName, trace } from './curve.ts';
+import { detour, pointsAround, roomiest } from './detour.ts';
+import type { End, Piece } from './detour.ts';
 import { turnOf } from './route.ts';
-import type { Turn } from './route.ts';
+import type { Obstacle, Turn } from './route.ts';
 import { edgeOf, isObstacle, jointOf, linesOf, seated, sideOf } from './seat.ts';
 import type { Seat } from './seat.ts';
 import { around, leaning, spread } from './spread.ts';
@@ -29,11 +31,6 @@ export type Shape =
   | ({ kind: 'mark'; id: Id; group: Group } & Area)
   /** A cause without a box: a `?`, or an archived entity by its number. */
   | ({ kind: 'stub'; id: Id; cause: Cause; number?: string } & Area)
-  /**
-   * Stands beneath an effect for a cause above it, where a line would have to lead back down through the loop that it closes.
-   * `from` and `to` are the boxes of the cause and the effect, and `says` is the text of the cause, or what the author wrote on the arrow.
-   */
-  | ({ kind: 'return'; id: Id; cause: Citation; from: string; to: string; loop: Loop['kind']; says: string } & Area)
   /** Drawn around the entities that a free note is about. */
   | ({ kind: 'outline'; id: string } & Area)
   /** An area or a boundary that the author drew; `name` is where the name of an area stands, or would stand if it had one. */
@@ -62,8 +59,16 @@ export interface Line {
   sides?: Sides;
   /** The kind of loop that it is a part of. */
   loop?: Loop['kind'];
+  /** Only an arrow that closes a loop has it, because its cause stands above its effect: it leads back around everything else. */
+  back?: Back;
   /** What is assumed behind it, in an Evaporating Cloud. */
   assumed?: { count: number; broken: number };
+}
+
+/** The corners of the way, with its two ends, and the middle of the sign on it that names the kind of loop. */
+export interface Back {
+  points: Point[];
+  sign: Point;
 }
 
 /** The part of an arrow above the mark that it passes; `start` and `end` of the whole line are in the middle of all of them. */
@@ -71,6 +76,8 @@ export interface Strand {
   start: Point;
   end: Point;
   loop?: Loop['kind'];
+  /** It goes on from an arrow that leads back, and looks like it. */
+  isBack?: true;
 }
 
 export type Side = 'top' | 'right' | 'bottom' | 'left';
@@ -108,14 +115,10 @@ const STARTING = 24;
 const CORNER = 16;
 const CUT = 0.32;
 const MARGIN = 30;
-/** The sign of a loop; a longer text is cut off. */
-export const RETURN = { width: 230, head: 28, line: 17, lines: 3, foot: 8 };
-/** How many letters of its text fit on a line. */
-const LETTERS = 30;
-/** From the line of such a sign to the side of it that faces the other causes. */
-const INSET = 16;
-/** Between signs beneath each other. */
-const STACK = 10;
+/** The sign on an arrow that closes a loop, which is wider and higher if the author worded that arrow; a longer text is cut off. */
+export const SIGN = { width: 48, head: 24, worded: 180, line: 17, lines: 3 };
+/** How many letters of the wording fit on a line. */
+const LETTERS = 24;
 
 export type Placed = Extract<Shape, { kind: 'entity' | 'note' }>;
 /** The measured height of each appearance. */
@@ -124,18 +127,22 @@ export type Heights = ReadonlyMap<string, number>;
 export const widthOf = (shape: Shape) => ('width' in shape ? shape.width : shape.side ?? BOX_WIDTH);
 export const heightOf = (shape: Shape, heights: Heights) => ('height' in shape ? shape.height : shape.side ?? heights.get(shape.id) ?? HEIGHT);
 
-/** The smallest rectangle around all shapes; without any, one with the size of a box. */
-export function extent({ shapes }: Drawing, heights: Heights): Point & { width: number; height: number } {
+/** The smallest rectangle around all shapes and the arrows that lead back around them; without any, one with the size of a box. */
+export function extent({ shapes, lines }: Drawing, heights: Heights): Point & { width: number; height: number } {
   if (shapes.length === 0) return { x: 0, y: 0, width: BOX_WIDTH, height: HEIGHT };
-  const x = Math.min(...shapes.map((shape) => shape.x));
-  const y = Math.min(...shapes.map((shape) => shape.y));
+  const around = lines.flatMap(({ back }) => back?.points ?? []);
+  const x = Math.min(...[...shapes, ...around].map((one) => one.x));
+  const y = Math.min(...[...shapes, ...around].map((one) => one.y));
   return {
     x,
     y,
-    width: Math.max(...shapes.map((shape) => shape.x + widthOf(shape))) - x,
-    height: Math.max(...shapes.map((shape) => shape.y + heightOf(shape, heights))) - y,
+    width: Math.max(...shapes.map((shape) => shape.x + widthOf(shape)), ...around.map((point) => point.x)) - x,
+    height: Math.max(...shapes.map((shape) => shape.y + heightOf(shape, heights)), ...around.map((point) => point.y)) - y,
   };
 }
+
+/** Where the middle of a line is seen. */
+export const middleOfLine = ({ start, end, back }: Line): Point => back?.sign ?? middleOf([start, end]);
 
 /**
  * Everything that the canvas shows of a tree, given the measured height of each appearance.
@@ -160,12 +167,15 @@ export function draw(tree: Tree, heights: Heights, moved: ReadonlyMap<string, Po
   causes.start();
 
   const obstacles = [...appearances.map((box) => ({ ...box, width: widthOf(box), height: heightOf(box, heights) })), ...causes.shapes.filter((shape) => 'height' in shape)];
-  const lines = causes.lines.map((line) => (line.kind === 'joint' ? line : { ...line, turn: turnOf(line.start, line.end, obstacles.filter(({ id }) => id !== line.from && id !== line.to)) }));
+  const straight = causes.lines.map((line) => (line.kind === 'joint' || causes.returning.has(line) ? line : { ...line, turn: turnOf(line.start, line.end, obstacles.filter(({ id }) => id !== line.from && id !== line.to)) }));
+
+  const opposed = tree.entities.flatMap((entity) => conflicts(entity, boxes, heights));
+  const lines = leadBack(straight, causes.returning, opposed, obstacles);
 
   const held = new Set(appearances.filter(isHeld).map(({ id }) => id));
   return {
     shapes: [...curves, ...tree.notes.flatMap((note) => outline(note, boxes, heights)), ...appearances.map((box) => (isHeld(box) ? { ...box, ...moved.get(box.id) } : box)), ...causes.shapes],
-    lines: [...lines.filter(({ from, to }) => !held.has(from) && !held.has(to)), ...tree.entities.flatMap((entity) => conflicts(entity, boxes, heights))],
+    lines: [...lines.filter(({ from, to }) => !held.has(from) && !held.has(to)), ...opposed],
   };
 }
 
@@ -233,8 +243,6 @@ interface Beneath {
   at: number;
   /** The appearance of the effect in question. */
   near: Placed;
-  /** The sign of a loop reaches to the left of `at`, and otherwise to the right. */
-  isLeft: boolean;
 }
 
 const middleOf = (points: readonly Point[]): Point => ({ x: (points[0]!.x + points.at(-1)!.x) / 2, y: (points[0]!.y + points.at(-1)!.y) / 2 });
@@ -245,6 +253,8 @@ const widthOfMark = (arrows: number) => Math.max(MARK.width, (arrows - 1) * PASS
 class Causes {
   readonly shapes: Shape[] = [];
   readonly lines: Line[] = [];
+  /** Those of the lines that lead back in a loop, whose way depends on all others. */
+  readonly returning = new Set<Line>();
   readonly #boxes: Boxes;
   readonly #byId: ReadonlyMap<string, Placed>;
   readonly #heights: Heights;
@@ -252,8 +262,6 @@ class Causes {
   readonly #loops: ReadonlyMap<Id, Loop>;
   /** The obstacles at each box that they overlap. */
   readonly #signs = new Map<string, Placed[]>();
-  /** The lower edge of the last sign beneath the effect that is being drawn. */
-  #lowest = -Infinity;
   /** The number of each archived entity. */
   readonly #archived: ReadonlyMap<Id, string>;
 
@@ -267,7 +275,7 @@ class Causes {
     for (const sign of [...boxes.values()].flat()) for (const on of sign.seat?.on ?? []) this.#signs.set(on, [...(this.#signs.get(on) ?? []), sign]);
   }
 
-  /** Each independent cause has its own place on the lower edge of the effect. */
+  /** Each independent cause has its own place on the lower edge of the effect, except one from which a loop leads back to its side. */
   add(effect: Entity): void {
     const beneath = new Map<Placed, Cause[]>();
     for (const cause of effect.causes) {
@@ -277,16 +285,16 @@ class Causes {
       beneath.set(box, [...(beneath.get(box) ?? []), cause]);
     }
     for (const [box, causes] of beneath) {
-      this.#lowest = -Infinity;
-      const ordered = this.#inOrder(causes, box);
+      for (const cause of causes) if (cause.kind === 'entity' && this.#returns(cause, box)) this.#leadBack(cause, 'arrow', box.id, { x: middle(box), y: box.y + heightOf(box, this.#heights) }, box);
+      const ordered = this.#inOrder(causes.filter((cause) => !this.#returns(cause, box)), box);
       const { from, to } = this.#free(box, 'bottom');
       const counts = ordered.map((cause) => this.#arrowsOf(cause, box));
       const apart = (to - from) / (counts.reduce((sum, count) => sum + count, 0) + 1);
       const floor = box.y + heightOf(box, this.#heights);
-      this.#fromOutside(ordered, box, middle(box), (cause, i, isLeft) => {
+      ordered.forEach((cause, i) => {
         const at = from + apart * (counts.slice(0, i).reduce((sum, count) => sum + count, 0) + (counts[i]! + 1) / 2);
         const ends = around(at, counts[i]!, Math.min(REACHING, apart)).map((x) => ({ x, y: floor }));
-        this.#draw(cause, { kind: 'arrow', to: box.id, ends, floor, at, near: box, isLeft });
+        this.#draw(cause, { kind: 'arrow', to: box.id, ends, floor, at, near: box });
       });
     }
   }
@@ -296,7 +304,7 @@ class Causes {
     const leaving = new Map<Placed, Line[]>();
     for (const line of this.lines) {
       const box = this.#byId.get(line.from);
-      if (box !== undefined && line.kind !== 'joint') leaving.set(box, [...(leaving.get(box) ?? []), line]);
+      if (box !== undefined && line.kind !== 'joint' && !this.returning.has(line)) leaving.set(box, [...(leaving.get(box) ?? []), line]);
     }
     for (const [box, lines] of leaving) {
       const width = widthOf(box);
@@ -311,9 +319,7 @@ class Causes {
   #arrowsOf(cause: Cause, near: Placed): number {
     if ('members' in cause) return Math.max(1, cause.members.reduce((sum, member) => sum + this.#arrowsOf(member, near), 0));
     if (cause.kind !== 'entity' || !this.#boxes.has(cause.entity)) return 1;
-    // Beside a sign no arrow is drawn, whatever its cause is.
-    const past = this.#past(cause.entity, near.of).length;
-    return this.#returns(cause, near) ? 1 : Math.max(1, past);
+    return Math.max(1, this.#past(cause.entity, near.of).length);
   }
 
   /** Marks where an obstacle overlaps a box that it belongs to, which has no arrow; returns whether it does. */
@@ -360,19 +366,14 @@ class Causes {
     return best;
   }
 
-  /** Draws a cause with everything beneath it; returns for each of its arrows the kind of loop that it is a part of. */
-  #draw(cause: Cause, { kind, to, ends, floor, at, near, isLeft }: Beneath): (Loop['kind'] | undefined)[] {
+  /** Draws a cause with everything beneath it; returns for each of its arrows what a strand says of it. */
+  #draw(cause: Cause, { kind, to, ends, floor, at, near }: Beneath): Pick<Strand, 'loop' | 'isBack'>[] {
     const loop = this.#loopWith(cause, near);
     const part = loop && { loop: loop.kind };
     const end = middleOf(ends);
-    if (loop !== undefined && this.#returns(cause, near)) {
-      const says = this.#saidBy(cause);
-      const height = RETURN.head + Math.min(RETURN.lines, linesOf(says, LETTERS)) * RETURN.line + RETURN.foot;
-      const area = { x: isLeft ? at + INSET - RETURN.width : at - INSET, y: Math.max(floor + GAP, this.#lowest + STACK), width: RETURN.width, height };
-      this.#lowest = area.y + height;
-      this.lines.push({ kind, id: cause.id, of: cause, from: cause.id, to, start: { x: at, y: area.y }, end, ...part });
-      this.shapes.push({ kind: 'return', id: cause.id, cause, from: this.#nearest(cause.entity, near).id, to: near.id, loop: loop.kind, says, ...area });
-      return [loop.kind];
+    if (cause.kind === 'entity' && this.#returns(cause, near)) {
+      this.#leadBack(cause, kind, to, end, near);
+      return [{ ...part, isBack: true }];
     }
     if (cause.kind === 'entity' && this.#boxes.has(cause.entity)) {
       const box = this.#nearest(cause.entity, near);
@@ -384,7 +385,7 @@ class Causes {
         const { from, to: until } = this.#free(one, 'top');
         this.lines.push({ kind, id: i === 0 ? cause.id : `${cause.id} from ${one.id}`, of: cause, from: one.id, to, start: { x: (from + until) / 2, y: one.y }, end: ends[fromLeft.indexOf(one)]!, ...part });
       });
-      return sources.map(() => loop?.kind);
+      return sources.map(() => ({ ...part }));
     }
     const isGroup = 'members' in cause;
     const width = isGroup ? widthOfMark(ends.length) : MARK.width;
@@ -394,7 +395,7 @@ class Causes {
     if (!isGroup) {
       const number = cause.kind === 'entity' ? this.#archived.get(cause.entity) : undefined;
       this.shapes.push({ kind: 'stub', id: cause.id, cause, ...(number !== undefined && { number }), ...area });
-      return [loop?.kind];
+      return [{ ...part }];
     }
     this.shapes.push({ kind: 'mark', id: cause.id, group: cause, ...area });
     const passing = around(at, ends.length, PASSING).map((x) => {
@@ -405,20 +406,20 @@ class Causes {
     const members = this.#inOrder(cause.members, near, at);
     const counts = members.map((member) => this.#arrowsOf(member, near));
     const places = this.#sideBySide(members, near, at);
-    const loops = members.map((): (Loop['kind'] | undefined)[] => []);
-    this.#fromOutside(members, near, at, (member, i, isLeft) => {
+    const said = members.map((): Pick<Strand, 'loop' | 'isBack'>[] => []);
+    members.forEach((member, i) => {
       const first = counts.slice(0, i).reduce((sum, count) => sum + count, 0);
       const own = passing.slice(first, first + counts[i]!).map(({ x, beneath }) => ({ x, y: beneath }));
-      loops[i] = this.#draw(member, { kind: 'member', to: cause.id, ends: own, floor: area.y + area.height, at: places[i]!, near, isLeft });
+      said[i] = this.#draw(member, { kind: 'member', to: cause.id, ends: own, floor: area.y + area.height, at: places[i]!, near });
     });
-    const inLoop = loops.flat();
-    line.strands = passing.map(({ x, above }, i): Strand => ({ start: { x, y: above }, end: ends[i]!, ...(inLoop[i] !== undefined && { loop: inLoop[i] }) }));
-    return inLoop;
+    const each = said.flat();
+    line.strands = passing.map(({ x, above }, i): Strand => ({ start: { x, y: above }, end: ends[i]!, ...each[i] }));
+    return each;
   }
 
   /** The middles of the marks and stubs that the members of a group may need; the lines that come straight from boxes share one place among them, which leaves them clear of those. */
   #sideBySide(members: readonly Cause[], near: Placed, at: number): number[] {
-    const isDirect = (member: Cause | undefined) => member?.kind === 'entity' && this.#boxes.has(member.entity) && !this.#returns(member, near);
+    const isDirect = (member: Cause | undefined) => member?.kind === 'entity' && this.#boxes.has(member.entity);
     const widths = members.map((member) => ('members' in member ? widthOfMark(this.#arrowsOf(member, near)) : MARK.width));
     let last = 0;
     const places = members.map((member, i) => {
@@ -435,20 +436,16 @@ class Causes {
   }
 
   /** Whether a cause stands above an effect that leads back to it; every loop has at least one such cause, since arrows cannot lead up all the way round. */
-  #returns(cause: Cause, near: Placed): cause is Citation {
+  #returns(cause: Cause, near: Placed): boolean {
     return cause.kind === 'entity' && this.#loopWith(cause, near) !== undefined && isHigher(this.#nearest(cause.entity, near), near);
   }
 
-  #saidBy({ entity, notes }: Citation): string {
-    return notes[0]?.text ?? this.#entities.get(entity)!.text;
-  }
-
-  /** Draws ordered causes from the side to which the signs of loops reach, so that each sign stands beneath those that reach farther out, and no line crosses one. */
-  #fromOutside(ordered: readonly Cause[], near: Placed, at: number, draw: (cause: Cause, place: number, isLeft: boolean) => void): void {
-    const isLeft = this.#leansRight(ordered, near, at);
-    const places = ordered.map((_, i) => i);
-    // Tidying depends on the order of the lines, so it stays from left to right where there can be no sign.
-    for (const i of isLeft || !this.#loops.has(near.of) ? places : places.reverse()) draw(ordered[i]!, i, isLeft);
+  /** Adds the arrow of a cause that stands above its effect; its way is found once everything else is drawn. */
+  #leadBack(cause: Citation, kind: Line['kind'], to: string, end: Point, near: Placed): void {
+    const box = this.#nearest(cause.entity, near);
+    const line: Line = { kind, id: cause.id, of: cause, from: box.id, to, start: { x: middle(box), y: box.y }, end, loop: this.#loopWith(cause, near)!.kind };
+    this.lines.push(line);
+    this.returning.add(line);
   }
 
   /** Whether the causes that have lines come from the right of `at` on the whole. */
@@ -459,11 +456,11 @@ class Causes {
 
   /**
    * From left to right as their entities stand, so that fewer lines cross.
-   * Those without any go to the side of `at` where fewer lines come from, and signs of loops to the outside there.
+   * Those without any go to the side of `at` where fewer lines come from, and arrows that lead back in a loop to the outside there.
    */
   #inOrder(all: readonly Cause[], near: Placed, at = Infinity): Cause[] {
-    const signs: Cause[] = all.filter((cause) => this.#returns(cause, near));
-    const causes = all.filter((cause) => !signs.includes(cause));
+    const returning: Cause[] = all.filter((cause) => this.#returns(cause, near));
+    const causes = all.filter((cause) => !returning.includes(cause));
     const mean = (numbers: number[]) => numbers.reduce((sum, x) => sum + x, 0) / numbers.length;
     const places = new Map(
       causes.flatMap((cause) => {
@@ -474,7 +471,7 @@ class Causes {
     const cited = [...places.keys()].sort((a, b) => places.get(a)! - places.get(b)!);
     const others = causes.filter((cause) => !places.has(cause));
     const ordered = mean([...places.values()]) > at ? [...others, ...cited] : [...cited, ...others];
-    return this.#leansRight(causes, near, at === Infinity ? middle(near) : at) ? [...signs, ...ordered] : [...ordered, ...signs];
+    return this.#leansRight(causes, near, at === Infinity ? middle(near) : at) ? [...returning, ...ordered] : [...ordered, ...returning];
   }
 
   /** The entities with a box that a cause cites, at any depth of grouping. */
@@ -486,6 +483,79 @@ class Causes {
   #nearest(id: Id, to: Point): Placed {
     return least(this.#boxes.get(id)!, (box) => distance(box, to));
   }
+}
+
+type Flank = 'left' | 'right';
+/** A side of a box that arrows of loops share with each other. */
+interface Meeting { line: Line; isStart: boolean; box: Obstacle; side: Flank; lane: number; isHigher: boolean }
+
+/** Gives the arrows that close loops their way back, from side to side as a hand would draw it, or to the lower edge of a mark. */
+function leadBack(lines: readonly Line[], returning: ReadonlySet<Line>, conflicts: readonly Line[], obstacles: readonly (Obstacle & { id: string })[]): Line[] {
+  if (returning.size === 0) return [...lines];
+  const boxOf = new Map(obstacles.map((one) => [one.id, one]));
+  const flank = ({ x, y, width, height }: Obstacle, side: Flank, part = 0.5): End =>
+    ({ at: { x: x + (side === 'left' ? 0 : width), y: y + part * height }, out: { x: side === 'left' ? -1 : 1, y: 0 } });
+  const both = (box: Obstacle) => [flank(box, 'left'), flank(box, 'right')];
+  const crossed = [...lines.filter((line) => !returning.has(line)), ...conflicts].flatMap(piecesOf);
+  // The shortest first, so that a longer one leads around it.
+  const height = ({ from, to }: Line) => Math.abs((boxOf.get(from)?.y ?? 0) - (boxOf.get(to)?.y ?? 0));
+  const ordered = [...returning].sort((a, b) => height(a) - height(b));
+  const waysFor = (endsOf: (line: Line) => { starts: End[]; ends: End[] }) => {
+    const passed: Obstacle[] = [];
+    return new Map(ordered.map((line) => {
+      const { starts, ends } = endsOf(line);
+      const points = detour(starts, ends, [...obstacles, ...passed], crossed);
+      points.slice(1).forEach((to, i) => {
+        const from = points[i]!;
+        passed.push({ x: Math.min(from.x, to.x), y: Math.min(from.y, to.y), width: Math.abs(to.x - from.x), height: Math.abs(to.y - from.y) });
+      });
+      return [line, points];
+    }));
+  };
+  const beneath = ({ end }: Line): End[] => [{ at: end, out: { x: 0, y: 1 } }];
+  let ways = waysFor((line) => ({ starts: both(boxOf.get(line.from)!), ends: line.kind === 'member' ? beneath(line) : both(boxOf.get(line.to)!) }));
+
+  const meetings = new Map<string, Meeting[]>();
+  for (const [line, points] of ways) {
+    for (const isStart of [true, false]) {
+      if (!isStart && line.kind === 'member') continue;
+      const box = boxOf.get(isStart ? line.from : line.to)!;
+      const [at, next] = isStart ? [points[0]!, points[1]!] : [points.at(-1)!, points.at(-2)!];
+      const side = at.x === box.x ? 'left' : 'right';
+      const key = `${box.id} ${side}`;
+      meetings.set(key, [...(meetings.get(key) ?? []), { line, isStart, box, side, lane: Math.abs(next.x - at.x), isHigher: !isStart }]);
+    }
+  }
+  const isOpposed = (box: Obstacle, side: Flank) => conflicts.some(({ start, end }) => [start, end].some(({ x, y }) => x === flank(box, side).at.x && y > box.y && y < box.y + box.height));
+  const places = new Map<Line, { start?: End; end?: End }>();
+  let isMoved = false;
+  for (const met of meetings.values()) {
+    const [{ box, side }] = met as [Meeting];
+    // The line of a conflict has the middle.
+    const room = isOpposed(box, side) ? 0.4 : 1;
+    isMoved ||= met.length > 1 || room < 1;
+    // What arrives comes from above and what leaves goes down, and the outermost lies around the others.
+    met.sort((a, b) => Number(b.isHigher) - Number(a.isHigher) || (a.isStart ? b.lane - a.lane : a.lane - b.lane));
+    met.forEach(({ line, isStart }, i) => places.set(line, { ...places.get(line), [isStart ? 'start' : 'end']: flank(box, side, (room * (i + 1)) / (met.length + 1)) }));
+  }
+  if (isMoved) ways = waysFor((line) => ({ starts: [places.get(line)!.start!], ends: [places.get(line)!.end ?? beneath(line)[0]!] }));
+
+  return lines.map((line) => {
+    const points = ways.get(line);
+    if (points === undefined) return line;
+    const [wording] = 'notes' in line.of ? line.of.notes : [];
+    const size = wording === undefined ? { width: SIGN.width, height: SIGN.head } : { width: SIGN.worded, height: SIGN.head + Math.min(SIGN.lines, linesOf(wording.text, LETTERS)) * SIGN.line };
+    return { ...line, start: points[0]!, end: points.at(-1)!, back: { points, sign: roomiest(pointsAround(points), size, obstacles) } };
+  });
+}
+
+/** Roughly where a line is, as pieces that others can cross. */
+function piecesOf({ kind, start, end, turn, strands, loop }: Line): Piece[] {
+  if (kind === 'joint') return [];
+  if (strands !== undefined) return strands.map(({ start, end, loop }) => ({ from: start, to: end, inLoop: loop !== undefined }));
+  if (turn === undefined) return [{ from: start, to: end }];
+  const [lower, upper] = [{ x: start.x, y: turn.from }, { x: end.x, y: turn.to }];
+  return [{ from: start, to: lower }, { from: lower, to: upper }, { from: upper, to: end }].map((piece) => ({ ...piece, inLoop: loop !== undefined }));
 }
 
 /** A line between the facing sides of the nearest boxes; an archived entity has none. */

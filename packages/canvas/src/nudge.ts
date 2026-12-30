@@ -33,12 +33,14 @@ export function nudge({ shapes, lines }: Drawing, sizes: Sizes, movable: Readonl
     const { width = widthOf(box), height = heightOf(box, new Map()) } = sizes.get(box.id) ?? {};
     pieces.set(box.id, { id: box.id, by: { x: 0, y: 0 }, areas: [{ id: box.id, x: box.x, y: box.y, width, height }] });
   }
-  const effectOf = new Map(lines.filter(({ kind }) => kind !== 'conflict').map(({ from, to }) => [from, to]));
+  // An arrow that leads back in a loop finds its way around the boxes, wherever they go.
+  const rising = lines.filter(({ kind, back }) => kind !== 'conflict' && back === undefined);
+  const effectOf = new Map(rising.map(({ from, to }) => [from, to]));
   /** The piece that something belongs to; a mark belongs to the effect above it. */
   const pieceOf = (id: string): Piece => pieces.get(id) ?? pieceOf(effectOf.get(id)!);
-  for (const shape of shapes) if (shape.kind === 'mark' || shape.kind === 'stub' || shape.kind === 'return') pieceOf(shape.id).areas.push(shape);
+  for (const shape of shapes) if (shape.kind === 'mark' || shape.kind === 'stub') pieceOf(shape.id).areas.push(shape);
 
-  const links = lines.filter(({ kind }) => kind !== 'conflict').map((line) => ({ ...line, cause: pieceOf(line.from), effect: pieceOf(line.to) }))
+  const links = rising.map((line) => ({ ...line, cause: pieceOf(line.from), effect: pieceOf(line.to) }))
     .filter(({ cause, effect }) => cause !== effect);
   type Link = (typeof links)[number];
   const all = [...pieces.values()];
