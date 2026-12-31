@@ -151,19 +151,22 @@ export async function openAsTree({ workspace }: App, file: TFile, leaf?: Workspa
   await (leaf ?? workspace.getLeaf('tab')).setViewState({ type: TREE_VIEW, state: { file: file.path }, active: true });
 }
 
+/** The method as a value of its own, which has to be called on a tab. */
+type SetViewState = (this: WorkspaceLeaf, ...asked: Parameters<WorkspaceLeaf['setViewState']>) => Promise<void>;
+
 /**
  * Shows the drawing wherever Obsidian would open the text of a tree, until the returned function is called.
  * Obsidian chooses a view by the extension of a file, and a tree has that of every other note.
  */
 export function openTreesAsTrees(app: App): () => void {
-  const { prototype } = WorkspaceLeaf;
+  const prototype: { setViewState: SetViewState } = WorkspaceLeaf.prototype;
   const { setViewState } = prototype;
   const isTreeAt = (path: string) => {
     const file = app.vault.getFileByPath(path);
     return file !== null && isTree(app, file);
   };
   let isOn = true;
-  const redirected: typeof setViewState = function (this: WorkspaceLeaf, asked, ephemeral) {
+  const redirected: SetViewState = function (asked, ephemeral) {
     const isRedirected = isOn && opensAsTree(asked, this.getViewState(), isTreeAt);
     return setViewState.call(this, isRedirected ? { ...asked, type: TREE_VIEW } : asked, ephemeral);
   };

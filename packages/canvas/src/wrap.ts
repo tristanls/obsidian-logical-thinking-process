@@ -27,11 +27,11 @@ export function wrap(text: string, width: number, size: number, measure: Measure
   }).join('\n');
 }
 
-/** Measures with the font that the page has loaded, for which it needs every letter that will be measured. */
-export async function measureIn(page: Document, letters: string): Promise<Measure> {
+/** Measures on a canvas with the font that its page has loaded, for which it needs every letter that will be measured. */
+export async function measureOn(canvas: HTMLCanvasElement, letters: string): Promise<Measure> {
   const font = (size: number) => `${size}px Excalifont`;
-  await page.fonts.load(font(16), letters);
-  const context = page.createElement('canvas').getContext('2d')!;
+  await canvas.ownerDocument.fonts.load(font(16), letters);
+  const context = canvas.getContext('2d')!;
   return (text, size) => {
     context.font = font(size);
     return context.measureText(text).width;

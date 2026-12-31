@@ -13,11 +13,8 @@ const OWN = /ltp-|react-flow|Excalifont/;
 const PATIENCE = 10_000;
 const LOOK = 50;
 
-/** Draws a composed tree as a PNG in its full size, in a place of the page that nobody sees. */
-export async function toPng({ tree, marks }: Pick<Picture, 'tree' | 'marks'>, page: Document): Promise<Blob> {
-  const element = page.createElement('div');
-  element.className = 'ltp-unseen';
-  page.body.append(element);
+/** Draws a composed tree as a PNG in its full size, in an empty element of the page, which the class `ltp-unseen` keeps out of sight. */
+export async function toPng({ tree, marks }: Pick<Picture, 'tree' | 'marks'>, element: HTMLElement): Promise<Blob> {
   const ignore = () => {};
   const shown = showTree(element, { store: new FileStore(tree), marks, isStill: true, isMac: false, onFollow: ignore, onOpen: ignore, onTell: ignore, onMenu: ignore });
   try {
@@ -25,7 +22,6 @@ export async function toPng({ tree, marks }: Pick<Picture, 'tree' | 'marks'>, pa
     return await copied(element.querySelector<HTMLElement>('.ltp-still')!);
   } finally {
     shown.close();
-    element.remove();
   }
 }
 
@@ -44,7 +40,7 @@ async function isDrawn(element: HTMLElement): Promise<void> {
 
 /** An image of a still picture, made from a copy that brings its styles with it, because a browser gives no page an image of itself. */
 async function copied(shown: HTMLElement): Promise<Blob> {
-  const document = shown.ownerDocument;
+  const page = shown.ownerDocument;
   const [width, height] = ['--ltp-width', '--ltp-height'].map((name) => Math.ceil(Number(shown.style.getPropertyValue(name)))) as [number, number];
   const copy = shown.cloneNode(true) as HTMLElement;
   copy.classList.add('ltp-copied');
@@ -54,23 +50,21 @@ async function copied(shown: HTMLElement): Promise<Blob> {
   const [left, top] = [(shown.clientWidth - width * a) / 2, (shown.clientHeight - height * a) / 2];
   viewport.style.transform = `translate(${(e - left) / a}px, ${(f - top) / a}px) scale(1)`;
 
-  const styles = [...document.styleSheets].flatMap(rulesOf).filter((rule) => OWN.test(rule)).join('\n');
+  const styles = [...page.styleSheets].flatMap(rulesOf).filter((rule) => OWN.test(rule)).join('\n');
   const escaped = styles.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
   const body = `<div xmlns="http://www.w3.org/1999/xhtml"><style>${escaped}</style>${new XMLSerializer().serializeToString(copy)}</div>`;
   const scale = Math.min(SCALE, LARGEST / Math.max(width, height));
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width * scale}" height="${height * scale}" viewBox="0 0 ${width} ${height}"><foreignObject width="${width}" height="${height}">${body}</foreignObject></svg>`;
 
-  const image = document.createElement('img');
+  const image = new page.defaultView!.Image();
   image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   await image.decode();
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(width * scale);
-  canvas.height = Math.round(height * scale);
+  const canvas = new OffscreenCanvas(Math.round(width * scale), Math.round(height * scale));
   const context = canvas.getContext('2d')!;
   context.fillStyle = '#fff';
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.drawImage(image, 0, 0, canvas.width, canvas.height);
-  return new Promise((done, fail) => canvas.toBlob((blob) => (blob === null ? fail(new Error('The browser made no picture.')) : done(blob)), 'image/png'));
+  return canvas.convertToBlob({ type: 'image/png' });
 }
 
 /** The rules of a style sheet as text; one from elsewhere does not show them. */

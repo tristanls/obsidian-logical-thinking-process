@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import type { Note, Unread } from '@ltp/engine';
 import type { Actions } from './actions.ts';
 
@@ -14,8 +14,19 @@ export function notesOf({ notes, unread }: { notes: Note[]; unread: Unread[] }):
 }
 
 /** A small marker that opens the notes; a double click on one of them edits it. */
-export function Notes({ notes, actions }: { notes: readonly Remark[]; actions: Actions }) {
+export function Notes({ notes, actions, onOpened }: {
+  notes: readonly Remark[];
+  actions: Actions;
+  /** Hears whether the notes are open, also when they close because the last one is gone. */
+  onOpened?: (isOpen: boolean) => void;
+}) {
   const [isOpen, setOpen] = useState(false);
+  const isShown = isOpen && notes.length > 0;
+  useLayoutEffect(() => {
+    if (!isShown) return undefined;
+    onOpened?.(true);
+    return () => onOpened?.(false);
+  }, [isShown]);
   if (notes.length === 0) return null;
   return (
     <span className="ltp-notes nopan nodrag" onDoubleClick={(event) => event.stopPropagation()}>

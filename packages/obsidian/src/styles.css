@@ -11,9 +11,9 @@
 .ltp-embed .ltp-still { max-height: min(var(--ltp-height) * 1px, 80vh); }
 .ltp-has-width { width: var(--ltp-asked-width); max-width: 100%; }
 .ltp-has-width .ltp-still { max-height: none; }
-.ltp-has-height .ltp-still { height: var(--ltp-asked-height) !important; max-height: none; aspect-ratio: auto; }
+.ltp-has-height .ltp-still { height: var(--ltp-asked-height); max-height: none; aspect-ratio: auto; }
 /* On a canvas of Obsidian the author gives the box a size, and the canvas has a button of its own to open what is in it. */
-.canvas-node-content.ltp-embed :is(.ltp-canvas, .ltp-still) { height: 100% !important; max-height: none; aspect-ratio: auto; }
+.canvas-node-content.ltp-embed :is(.ltp-canvas, .ltp-still) { height: 100%; max-height: none; aspect-ratio: auto; }
 .canvas-node-content.ltp-embed > .markdown-embed-link { display: none; }
 
 .workspace-leaf-content[data-type='ltp-changes'] .view-content { display: flex; padding: 0; overflow: hidden; }

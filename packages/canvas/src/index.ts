@@ -6,4 +6,4 @@ export type { Marks, Picture } from './picture.ts';
 export { toExcalidraw } from './excalidraw.ts';
 export { toPng } from './png.ts';
 export { subjectOf, tell } from './telling.ts';
-export { measureIn } from './wrap.ts';
+export { measureOn } from './wrap.ts';

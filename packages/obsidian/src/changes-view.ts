@@ -126,7 +126,7 @@ export class ChangesView extends ItemView {
     element.createEl('p', { text: 'Move boxes and add notes, lines or areas to explain the picture. The tree itself stays as it is.' });
     const actions = element.createDiv({ cls: 'ltp-changes-actions' });
     new ButtonComponent(actions).setButtonText('Copy picture').setCta().onClick(() => this.#export(async (picture) => {
-      const { navigator, ClipboardItem } = this.containerEl.win as Window & typeof globalThis;
+      const { navigator, ClipboardItem } = this.containerEl.doc.defaultView!;
       await navigator.clipboard.write([new ClipboardItem({ [picture.type]: picture })]);
       new Notice('The picture is in the clipboard.');
     }));
@@ -149,10 +149,13 @@ export class ChangesView extends ItemView {
     if (this.#open === undefined || this.#note === undefined) return;
     const { scene, shown } = this.#open;
     shown.finish();
+    const unseen = this.containerEl.doc.body.createDiv({ cls: 'ltp-unseen' });
     try {
-      await use(await toPng({ tree: scene.store.tree, marks: scene.picture.marks }, this.containerEl.doc), this.#note);
+      await use(await toPng({ tree: scene.store.tree, marks: scene.picture.marks }, unseen), this.#note);
     } catch (error) {
       new Notice(`There is no picture. ${error instanceof Error ? error.message : String(error)}`, 0);
+    } finally {
+      unseen.remove();
     }
   }
 

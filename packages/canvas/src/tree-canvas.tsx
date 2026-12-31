@@ -1,7 +1,7 @@
 import { Controls as ViewControls, getViewportForBounds, Panel, ReactFlow, ViewportPortal } from '@xyflow/react';
 import type { Node, OnEdgesChange, OnNodeDrag, OnNodesChange, ReactFlowInstance, Viewport } from '@xyflow/react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react';
+import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react';
 import { equal, stateOf, USUAL_LOOK } from '@ltp/engine';
 import type { Area, Color, Curve, Edit, Entity, Fill, Id, Look, Role, Store, TreeKind } from '@ltp/engine';
 import type { Actions } from './actions.ts';
@@ -136,6 +136,10 @@ type Flow = ReactFlowInstance<ShapeNode, LineEdge>;
 /** Above all shapes. */
 const JOINTS = 4;
 const HELD = 5;
+/** Where React Flow puts what is selected, and thus above everything else. */
+const RAISED = 1001;
+/** Only the line and the name of a curve respond, so that a click inside it means the canvas; React Flow would raise a selected one above the boxes. */
+const CURVE_STYLE = { pointerEvents: 'none', zIndex: -2 } as const;
 
 /** Obstacles that are overcome lie behind what overcomes them, and all others in front of what they block. */
 function planeOf(shape: Shape): number {
@@ -206,8 +210,6 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
   useLayoutEffect(() => {
     const element = container.current;
     if (!isStill || element === null) return undefined;
-    element.style.setProperty('--ltp-width', `${width + 2 * AROUND}`);
-    element.style.setProperty('--ltp-height', `${height + 2 * AROUND}`);
     const all = { x: x - AROUND, y: y - AROUND, width: width + 2 * AROUND, height: height + 2 * AROUND };
     const place = () => {
       const { clientWidth, clientHeight } = element;
@@ -806,6 +808,8 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
   useLayoutEffect(() => {
     now.current = { hold, holdName, finish, onFollow, start, assume, read };
   });
+  /** The shapes whose notes are open. */
+  const [reading, setReading] = useState<ReadonlySet<string>>(new Set());
   const actions = useMemo<Actions>(
     () => ({
       follow: (file, number) => now.current.onFollow(file, number),
@@ -813,6 +817,7 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
       holdName: (event, area) => now.current.holdName(event, area),
       assume: (line) => now.current.assume(line),
       read: (cause) => now.current.read(cause),
+      opened: (shape, isOpen) => setReading((before) => new Set(isOpen ? [...before, shape] : [...before].filter((id) => id !== shape))),
       typed: (text) => {
         if (open.current !== undefined) open.current = { ...open.current, text };
       },
@@ -849,6 +854,8 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
     const { shapes, lines } = marks ? draw(confirmed, new Map()) : { shapes: [], lines: [] };
     return new Set([...shapes.map((shape) => ('of' in shape ? shape.of : shape.id)), ...lines.map(({ of }) => of.id)]);
   }, [marks, confirmed]);
+  /** What is selected, and its arrows, must not leave its plane: in a Prerequisite Tree it has a meaning, and in a cloud the arrows would cross out the numbers on them. */
+  const keepsPlanes = tree.kind === 'prt' || tree.kind === 'ec';
   const nodes = useKept(useMemo(() => {
     const entities = new Map(tree.entities.map((entity) => [entity.id, entity]));
     const notes = new Map(tree.notes.map((note) => [note.id, note]));
@@ -887,10 +894,11 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
         selected: selection.has(shape.id),
         draggable: isPlaced && isEditable,
         selectable: shape.kind !== 'outline' && !isReadOnly && tool !== 'pan',
-        zIndex: dragged.has(shape.id) && ('side' in shape || (drawing.isSideways && 'of' in shape)) ? HELD : planeOf(shape),
+        ...((shape.kind === 'area' || shape.kind === 'boundary') && { style: CURVE_STYLE }),
+        zIndex: keepsPlanes && reading.has(shape.id) ? RAISED : dragged.has(shape.id) && ('side' in shape || (drawing.isSideways && 'of' in shape)) ? HELD : planeOf(shape),
       };
     });
-  }, [tree, shown.known, violating, drawing, dragged, heights, sizes, selection, typing, target, landed, tool, isEditable, isReadOnly, marks, composed, actions]));
+  }, [tree, shown.known, violating, drawing, dragged, heights, sizes, selection, typing, target, landed, tool, isEditable, isReadOnly, marks, composed, actions, keepsPlanes, reading]));
   const edges = useKept(useMemo(
     () =>
       drawing.lines.map((line): LineEdge => ({
@@ -1085,11 +1093,11 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
     hold(event, { kind: 'new', from: part.id, fixed: drawing.isSideways ? { x: shape.x, y: shape.y + heightOf(shape, heights) / 2 } : { x: shape.x + widthOf(shape) / 2, y: shape.y } });
   };
 
-  return (
+  const canvas = (
     <ReactFlow<ShapeNode, LineEdge>
       ref={container}
       id={id}
-      className={`ltp-tree ltp-of-${tree.kind} ltp-tool-${tool} ${isStill ? 'ltp-still' : ''} ${marks ? 'ltp-picture' : ''}`}
+      className={`ltp-tree ltp-of-${tree.kind} ltp-tool-${tool} ${marks ? 'ltp-picture' : ''}`}
       nodes={nodes}
       edges={edges}
       nodeTypes={nodeTypes}
@@ -1127,8 +1135,7 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
       nodesFocusable={false}
       edgesFocusable={false}
       edgesReconnectable={false}
-      // What is selected, and its arrows, must not leave its plane: in a Prerequisite Tree it has a meaning, and in a cloud the arrows would cross out the numbers on them.
-      zIndexMode={tree.kind === 'prt' || tree.kind === 'ec' ? 'manual' : 'basic'}
+      zIndexMode={keepsPlanes ? 'manual' : 'basic'}
       elementsSelectable={!isReadOnly && tool !== 'pan'}
       disableKeyboardA11y
       deleteKeyCode={null}
@@ -1406,6 +1413,8 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
       {told && !arrow && <div className="ltp-told" role="status" style={{ left: told.at.x, top: told.at.y }}>{told.text}</div>}
     </ReactFlow>
   );
+  // React Flow always takes the whole size of what it stands in.
+  return isStill ? <div className="ltp-still" style={{ '--ltp-width': width + 2 * AROUND, '--ltp-height': height + 2 * AROUND } as CSSProperties}>{canvas}</div> : canvas;
 }
 
 function ArrowPreview({ arrow: { held, pointer, refused }, isSideways }: { arrow: Arrow; isSideways: boolean | undefined }) {

@@ -81,7 +81,7 @@ export function EntityView({ selected, height = HEIGHT, data: { shape, kind, ent
       {isSource && SIDES.map((side) => (
         <div key={side} className={`ltp-edge ltp-edge-${side} nodrag nopan`} onPointerDown={(event) => actions.hold(event, { kind: 'new', from: id, fixed })} />
       ))}
-      <Notes notes={notesOf(entity)} actions={actions} />
+      <Notes notes={notesOf(entity)} actions={actions} onOpened={(isOpen) => actions.opened(shape.id, isOpen)} />
       {entity.servesMore && (
         <svg className="ltp-more" viewBox="0 0 12 34" role="img" aria-label="Also serves something not shown"><path d={MORE} /></svg>
       )}
@@ -106,7 +106,7 @@ export function MarkView({ selected, data: { shape, isTarget, tone, word, action
     <div role="group" aria-label={isAll ? 'AND' : 'MAG'} className={`ltp-mark ${isAll ? 'ltp-all' : 'ltp-partly'} ${selected ? 'ltp-selected' : ''} ${isTarget ? 'ltp-target' : ''} ${toneClass(tone)}`}>
       <Frame path={(isAll ? ovalPath : barsPath)(shape.width, shape.height)} of={shape.id} />
       {!isAll && 'MAG'}
-      <Notes notes={notesOf(shape.group)} actions={actions} />
+      <Notes notes={notesOf(shape.group)} actions={actions} onOpened={(isOpen) => actions.opened(shape.id, isOpen)} />
       {word !== undefined && <div className="ltp-tag">{word}</div>}
       <Ends />
     </div>
@@ -122,7 +122,7 @@ export function StubView({ selected, data: { shape, kind, isTarget, tone, action
     >
       <Frame path={boxPath(shape.width, shape.height, radiusOf(kind, 6))} of={shape.id} isBroken />
       {shape.number ?? '?'}
-      <Notes notes={notesOf(shape.cause)} actions={actions} />
+      <Notes notes={notesOf(shape.cause)} actions={actions} onOpened={(isOpen) => actions.opened(shape.id, isOpen)} />
       <Ends />
     </div>
   );
@@ -138,7 +138,7 @@ export function CurveView({ selected, data: { shape, typing, actions } }: Props)
     <div className={`ltp-curve ltp-${kind} ${selected ? 'ltp-selected' : ''}`} style={colorStyle(area?.curve.color ?? 'transparent', stroke)}>
       <Strokes path={path} of={id} fill={area === undefined || area.curve.color === 'transparent' ? undefined : area.curve.fill} width={width} style={style} opacity={opacity} />
       {area !== undefined && (area.curve.name !== '' || typing !== undefined) && (
-        <div className="ltp-area-name nodrag nopan" onPointerDown={(event) => typing === undefined && actions.holdName(event, id)} style={{ left: area.name.x + area.name.width / 2 - x, top: area.name.y - y, minWidth: area.name.width }}>
+        <div className={`ltp-area-name ${typing === undefined ? '' : 'ltp-typed'} nodrag nopan`} onPointerDown={(event) => typing === undefined && actions.holdName(event, id)} style={{ left: area.name.x + area.name.width / 2 - x, top: area.name.y - y, minWidth: area.name.width }}>
           {typing === undefined ? area.curve.name : <Editor text={typing} label="Name of the area" actions={actions} />}
         </div>
       )}

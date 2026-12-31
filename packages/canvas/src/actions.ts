@@ -14,6 +14,8 @@ export interface Actions {
   assume: (line: string) => void;
   /** Reads a loop aloud, by the arrow that closes it. */
   read: (cause: Id) => void;
+  /** Reports whether the notes on a shape are open, which must then lie above its neighbors. */
+  opened: (shape: string, isOpen: boolean) => void;
   /** Reports what is in the open text box. */
   typed: (text: string) => void;
   /** Closes the open text box and keeps what is in it. */

@@ -1,10 +1,13 @@
 import { BaseEdge, EdgeLabelRenderer, Position, getBezierPath } from '@xyflow/react';
 import type { Edge, EdgeProps } from '@xyflow/react';
+import { useState } from 'react';
+import type { ReactNode } from 'react';
 import type { Actions } from './actions.ts';
 import { rounded } from './detour.ts';
 import type { Line, Point } from './drawing.ts';
 import { LoopSign } from './loop.tsx';
 import { Notes, notesOf } from './notes.tsx';
+import type { Remark } from './notes.tsx';
 import { toneClass } from './shapes.tsx';
 import { headPath, reversed, scrawl } from './sketch.ts';
 import type { Tone } from './telling.ts';
@@ -41,7 +44,7 @@ export function LineView({ data, selected }: EdgeProps<LineEdge>) {
       <>
         <circle className={`ltp-joint ${selected ? 'ltp-selected' : ''} ${toneClass(tone)}`} cx={start.x} cy={start.y} r={5} />
         <EdgeLabelRenderer>
-          <div className="ltp-line-notes" style={{ transform: `translate(${start.x + 14}px, ${start.y}px)` }}><Notes notes={notesOf(of)} actions={actions} /></div>
+          <LineNotes notes={notesOf(of)} transform={`translate(${start.x + 14}px, ${start.y}px)`} actions={actions} />
         </EdgeLabelRenderer>
       </>
     );
@@ -68,13 +71,23 @@ export function LineView({ data, selected }: EdgeProps<LineEdge>) {
       )}
       {(notes.length > 0 || assumed !== undefined) && (
         <EdgeLabelRenderer>
-          <div className="ltp-line-notes" style={{ transform: `translate(-50%, -50%) translate(${x}px, ${y}px)` }}>
+          <LineNotes notes={notes} transform={`translate(-50%, -50%) translate(${x}px, ${y}px)`} actions={actions}>
             {assumed !== undefined && <Assumed {...assumed} onOpen={() => actions.assume(line.id)} />}
-            <Notes notes={notes} actions={actions} />
-          </div>
+          </LineNotes>
         </EdgeLabelRenderer>
       )}
     </>
+  );
+}
+
+/** The notes on a line, beside the number of its assumptions if it has one. */
+function LineNotes({ notes, transform, actions, children }: { notes: readonly Remark[]; transform: string; actions: Actions; children?: ReactNode }) {
+  const [isOpen, setOpen] = useState(false);
+  return (
+    <div className={`ltp-line-notes ${children === undefined || children === false ? '' : 'ltp-with-number'} ${isOpen ? 'ltp-raised' : ''}`} style={{ transform }}>
+      {children}
+      <Notes notes={notes} actions={actions} onOpened={setOpen} />
+    </div>
   );
 }
 

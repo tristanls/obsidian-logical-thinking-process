@@ -1,6 +1,6 @@
 import { normalizePath, Notice, Platform } from 'obsidian';
 import type { App, TFile } from 'obsidian';
-import { measureIn, toExcalidraw } from '@ltp/canvas';
+import { measureOn, toExcalidraw } from '@ltp/canvas';
 import { readTree } from '@ltp/engine';
 import { freeName } from './new-tree.ts';
 import { settle } from './tree-view.ts';
@@ -16,7 +16,7 @@ export async function exportToExcalidraw(app: App, note: TFile): Promise<void> {
     const text = await vault.read(note);
     const read = readTree(text);
     if (!read.ok) throw new Error(read.reason);
-    const board = toExcalidraw(read.tree, await measureIn(activeDocument, text));
+    const board = toExcalidraw(read.tree, await measureOn(createEl('canvas'), text));
     if (Platform.isDesktopApp) {
       save(`${note.basename}.excalidraw`, board);
       return;
@@ -33,10 +33,8 @@ export async function exportToExcalidraw(app: App, note: TFile): Promise<void> {
 /** Opens the save dialog of the system, as every download does in Obsidian; unlike the browser's own file picker, it needs no click just before, which a native menu does not give. */
 function save(name: string, text: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-  const link = activeDocument.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.click();
+  // The dialog belongs to the window whose page holds the link.
+  activeDocument.adoptNode(createEl('a', { href: url, attr: { download: name } })).click();
   // The download has its own hold on the text by then, however long the dialog stays open.
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

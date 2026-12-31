@@ -33,16 +33,24 @@
 :is(.ltp-selected, .ltp-target) > .ltp-frame > .ltp-halo { display: inline; }
 :is(.ltp-draft, .ltp-elsewhere, .ltp-stub, .ltp-outline) > .ltp-frame > .ltp-ink { stroke-dasharray: 7 6; }
 
+/* Obsidian and the browser have styles for every button and field, which these take off; what they look like instead stands further down. */
+.ltp-said button, .ltp-loop-sign > button, .ltp-line-notes > button.ltp-assumed, .ltp-notes > button, .ltp-coloring .ltp-swatch, .ltp-coloring .ltp-choices > button,
+.ltp-hex > input[type='text'], .ltp-hex > input[type='text']:focus, .ltp-coloring .ltp-hex > button, .ltp-coloring .ltp-hex > button:hover {
+  --button-corner-shape: round;
+  appearance: none; display: inline; box-sizing: content-box; width: auto; height: auto; margin: 0; padding: 0; border: 0; border-radius: 0; outline: none;
+  background: none; box-shadow: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: inherit; white-space: inherit;
+  align-items: normal; justify-content: normal; transition: none;
+}
+
 /* A shape that cannot be selected takes no part in pointing, except for its buttons. */
 .ltp-tree button { pointer-events: all; cursor: pointer; }
 .ltp-tree .react-flow__handle { pointer-events: none; opacity: 0; min-width: 0; min-height: 0; width: 1px; height: 1px; }
 
 .ltp-tree .react-flow__controls-button { padding: 5px; }
 
-/* The page around a still picture scrolls and is clicked as if it were an image. */
-/* React Flow sets a height of 100% itself, which a window without a doctype, as Obsidian opens, takes from the window. */
-.ltp-tree.ltp-still { height: auto !important; aspect-ratio: var(--ltp-width) / var(--ltp-height); max-height: calc(var(--ltp-height) * 1px); }
-.ltp-tree.ltp-still * { pointer-events: none !important; }
+.ltp-still { position: relative; width: 100%; aspect-ratio: var(--ltp-width) / var(--ltp-height); max-height: calc(var(--ltp-height) * 1px); }
+/* The page around a still picture scrolls and is clicked as if it were an image, because this lies over all that would respond. */
+.ltp-still::after { content: ''; position: absolute; inset: 0; z-index: 1; }
 
 .ltp-entity {
   position: relative;
@@ -77,8 +85,10 @@
 .ltp-role-obstacle { --ltp-ink: var(--color-orange, #c70); --ltp-fill: var(--ltp-shaded); }
 .ltp-role-obstacle.ltp-draft { --ltp-ink: var(--text-faint, #999); }
 .react-flow__node .ltp-entity.ltp-role-obstacle { --ltp-rim: 0px; --ltp-ink-width: 3px; display: flex; flex-direction: column; justify-content: center; height: 100%; padding: 0 10%; border: none; font-size: 14px; line-height: 1.25; }
-/* In a list there is only a small sign beside the number. */
-.ltp-list .ltp-role-obstacle > .ltp-number::after, .ltp-page .ltp-role-obstacle > .ltp-number::after { content: ''; display: inline-block; width: 11px; height: 11px; margin-left: 5px; background: var(--ltp-ink); clip-path: polygon(29.3% 0, 70.7% 0, 100% 29.3%, 100% 70.7%, 70.7% 100%, 29.3% 100%, 0 70.7%, 0 29.3%); }
+/* In a list there is only a small sign beside the number, a square whose corners are cut off by one gradient each. */
+.ltp-list .ltp-role-obstacle > .ltp-number::after, .ltp-page .ltp-role-obstacle > .ltp-number::after { content: ''; display: inline-block; width: 11px; height: 11px; margin-left: 5px;
+  background: linear-gradient(135deg, var(--ltp-cut)) 0 0, linear-gradient(225deg, var(--ltp-cut)) 100% 0, linear-gradient(315deg, var(--ltp-cut)) 100% 100%, linear-gradient(45deg, var(--ltp-cut)) 0 100%;
+  --ltp-cut: transparent 2px, var(--ltp-ink) 2.5px; background-size: 60% 60%; background-repeat: no-repeat; }
 /* Room for the corner of an obstacle that lies in front, so that it covers no text. */
 .ltp-covered-top { padding-top: 36px; }
 .ltp-covered-bottom { padding-bottom: 36px; }
@@ -86,8 +96,8 @@
 .ltp-covered-right { padding-right: 36px; }
 .ltp-joint { fill: var(--ltp-box); stroke: var(--color-orange, #c70); stroke-width: 2; pointer-events: all; cursor: pointer; }
 .ltp-joint.ltp-selected { fill: var(--ltp-chosen); stroke: var(--ltp-chosen); }
-/* Without this, notes would open behind the boxes in a tree where nothing leaves its plane. */
-:is(.ltp-of-prt, .ltp-of-ec) .react-flow__node:has(.ltp-notes-open), .ltp-of-ec .ltp-line-notes:has(.ltp-notes-open) { z-index: 1001 !important; }
+/* Without this, notes would open behind the boxes in a tree where nothing leaves its plane; the canvas raises those of a box. */
+.ltp-of-ec .ltp-line-notes.ltp-raised { z-index: 1001; }
 :is(.ltp-of-goal, .ltp-of-prt, .ltp-of-ec) .ltp-state-holds { --ltp-fill: color-mix(in srgb, var(--color-green, #2a7) 18%, var(--ltp-box)); }
 :is(.ltp-of-goal, .ltp-of-prt, .ltp-of-ec) .ltp-state-holds > .ltp-number::before { content: '✓ '; color: var(--color-green, #2a7); }
 .ltp-elsewhere { border-style: dashed; }
@@ -100,7 +110,7 @@
 .ltp-state-dropped .ltp-text, .ltp-state-not-needed .ltp-text { text-decoration: line-through; }
 .ltp-number { font-size: 13px; font-weight: 600; color: var(--text-muted, #555); }
 .ltp-said { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 10px; margin-top: 4px; font-size: 12px; color: var(--text-muted, #555); }
-.ltp-said button { all: unset; pointer-events: all; cursor: pointer; color: var(--link-color, #27c); text-decoration: underline; }
+.ltp-said button { pointer-events: all; cursor: pointer; color: var(--link-color, #27c); text-decoration: underline; }
 
 .ltp-mark {
   position: relative;
@@ -121,16 +131,13 @@
 .ltp-loop-sign { position: absolute; display: flex; flex-direction: column; align-items: center; box-sizing: border-box; font-size: 13px; text-align: center; }
 /* React Flow raises a selected line above everything else. */
 .ltp-loop-sign.ltp-selected { z-index: 1001; }
-.ltp-loop-sign > button { all: unset; pointer-events: all; cursor: pointer; padding: 0 9px; border-radius: 11px; background: var(--ltp-back); box-shadow: 0 0 0 2px var(--ltp-box); color: var(--ltp-box); font-size: 14px; font-weight: 600; line-height: 22px; white-space: nowrap; }
+.ltp-loop-sign > button { pointer-events: all; cursor: pointer; padding: 0 9px; border-radius: 11px; background: var(--ltp-back); box-shadow: 0 0 0 2px var(--ltp-box); color: var(--ltp-box); font-size: 14px; font-weight: 600; line-height: 22px; white-space: nowrap; }
 .ltp-loop-sign > button:focus-visible { outline: 2px solid var(--ltp-chosen); outline-offset: 2px; }
 .ltp-says { display: -webkit-box; margin-top: 1px; padding: 0 6px; border-radius: 6px; overflow: hidden; -webkit-box-orient: vertical; overflow-wrap: anywhere; background: var(--ltp-box); color: var(--ltp-back); font-weight: 600; pointer-events: all; }
 
 .ltp-note { max-width: 480px; white-space: pre-wrap; font-size: 16px; line-height: 1.3; }
 .ltp-outline { --ltp-ink: var(--text-faint, #999); --ltp-ink-width: 2px; --ltp-fill: none; position: relative; width: 100%; height: 100%; }
 
-/* Only the line and the name of an area respond, so that a click inside it means the canvas. */
-/* React Flow would raise a selected one above the boxes. */
-.ltp-tree :is(.react-flow__node-area, .react-flow__node-boundary) { pointer-events: none !important; z-index: -2 !important; }
 .ltp-curve { --ltp-ink: var(--ltp-stroke-light); position: relative; width: 100%; height: 100%; }
 .ltp-hatching { fill: none; stroke: var(--ltp-color); }
 /* A color has a counterpart for a dark theme, as in Excalidraw. */
@@ -143,7 +150,7 @@
 .ltp-area-name .ltp-editor > textarea, .ltp-area-name .ltp-editor > textarea:focus { width: 0; min-width: 100%; }
 .ltp-tool-select :is(.ltp-reach, .ltp-area-name) { cursor: move; }
 .ltp-tool-select .ltp-reach { pointer-events: stroke; }
-.ltp-tool-select .ltp-area-name, .ltp-area-name:has(.ltp-editor) { pointer-events: all; }
+.ltp-tool-select .ltp-area-name, .ltp-area-name.ltp-typed { pointer-events: all; }
 .ltp-curve.ltp-selected > .ltp-area-name { outline: 2px solid var(--ltp-chosen); }
 
 .ltp-tree .ltp-line { --ltp-ink: var(--ltp-line); stroke: var(--ltp-ink); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -154,18 +161,18 @@
 /* What rests on a broken assumption no longer has to be so. */
 .ltp-tree .ltp-line.ltp-broken:not(.ltp-selected) { opacity: 0.4; }
 .ltp-line-notes { position: absolute; }
-.ltp-line-notes:has(.ltp-assumed) { display: flex; align-items: center; }
-.ltp-line-notes > button.ltp-assumed { all: unset; pointer-events: all; cursor: pointer; box-sizing: border-box; min-width: 24px; height: 24px; padding: 0 6px; border: 1.5px solid var(--ltp-line); border-radius: 12px; background: var(--ltp-box); text-align: center; font-size: 13px; font-weight: 600; line-height: 21px; }
+.ltp-line-notes.ltp-with-number { display: flex; align-items: center; }
+.ltp-line-notes > button.ltp-assumed { pointer-events: all; cursor: pointer; box-sizing: border-box; min-width: 24px; height: 24px; padding: 0 6px; border: 1.5px solid var(--ltp-line); border-radius: 12px; background: var(--ltp-box); text-align: center; font-size: 13px; font-weight: 600; line-height: 21px; }
 .ltp-line-notes > button.ltp-assumed.ltp-none-yet { border-style: dashed; color: var(--text-muted, #555); }
 .ltp-line-notes > button.ltp-assumed.ltp-broken { border-color: var(--ltp-way-out); background: var(--ltp-way-out); color: #fff; }
 .ltp-line-notes > button.ltp-assumed:focus-visible { outline: 2px solid var(--ltp-chosen); outline-offset: 2px; }
 /* Beside the number, which stays in the middle of the line. */
-.ltp-line-notes:has(.ltp-assumed) .ltp-notes { position: absolute; top: 1px; right: auto; left: calc(100% + 4px); }
+.ltp-line-notes.ltp-with-number .ltp-notes { position: absolute; top: 1px; right: auto; left: calc(100% + 4px); }
 
 .ltp-notes { position: absolute; top: -10px; right: -10px; font-weight: 400; text-align: left; }
 .ltp-line-notes .ltp-notes { position: static; }
 .ltp-loop-sign .ltp-notes { top: 0; right: auto; left: calc(50% + 28px); }
-.ltp-notes > button { all: unset; pointer-events: all; cursor: pointer; width: 22px; height: 22px; border: 1px solid var(--ltp-line); border-radius: 50%; background: var(--ltp-box); text-align: center; font-size: 13px; line-height: 22px; }
+.ltp-notes > button { pointer-events: all; cursor: pointer; width: 22px; height: 22px; border: 1px solid var(--ltp-line); border-radius: 50%; background: var(--ltp-box); text-align: center; font-size: 13px; line-height: 22px; }
 .ltp-notes-open { position: absolute; top: 26px; left: 0; z-index: 10; display: grid; gap: 8px; width: 280px; max-height: 300px; overflow: auto; padding: 8px 10px; border: 1px solid var(--ltp-line); border-radius: 6px; background: var(--ltp-box); font-size: 14px; white-space: pre-wrap; pointer-events: all; }
 .ltp-notes-open > span + span { padding-top: 8px; border-top: 1px solid var(--ltp-line); }
 
@@ -239,7 +246,7 @@
 .ltp-top-picks { display: flex; align-items: center; gap: 5px; }
 .ltp-divider { width: 1px; height: 16px; margin: 0 2px; background: var(--background-modifier-border, #ccc); }
 /* Obsidian has a style for every button, also while the pointer is on it, which must count for less than these. */
-.ltp-coloring .ltp-swatch { all: unset; position: relative; box-sizing: border-box; width: 22px; height: 22px; border-radius: 4px; background-color: var(--ltp-color); cursor: pointer; text-align: center; font-size: 14px; line-height: 22px; }
+.ltp-coloring .ltp-swatch { position: relative; box-sizing: border-box; width: 22px; height: 22px; border-radius: 4px; background-color: var(--ltp-color); cursor: pointer; text-align: center; font-size: 14px; line-height: 22px; }
 .ltp-coloring .ltp-swatch.ltp-pale { box-shadow: 0 0 0 1px var(--background-modifier-border, #d6d6d6); }
 /* A chessboard, as a sign that there is no color. */
 .ltp-coloring .ltp-swatch.ltp-transparent { background: repeating-conic-gradient(#ccc 0% 25%, #fff 0% 50%) 0 0 / 8px 8px; }
@@ -251,7 +258,7 @@
 .theme-dark .ltp-coloring .ltp-swatch:not(.ltp-transparent) > span { color: #fff; }
 .theme-dark .ltp-coloring .ltp-swatch.ltp-dark-color > span { color: #000; }
 .ltp-choices { display: flex; gap: 6px; }
-.ltp-coloring .ltp-choices > button { all: unset; display: flex; box-sizing: border-box; padding: 5px; border-radius: 6px; background: var(--ltp-shaded); color: inherit; cursor: pointer; }
+.ltp-coloring .ltp-choices > button { display: flex; box-sizing: border-box; padding: 5px; border-radius: 6px; background: var(--ltp-shaded); color: inherit; cursor: pointer; }
 .ltp-coloring .ltp-choices > button:hover { background: var(--ltp-shaded); box-shadow: 0 0 0 1px var(--ltp-chosen); }
 .ltp-coloring .ltp-choices > button[aria-pressed='true'] { background: color-mix(in srgb, var(--ltp-chosen) 25%, var(--ltp-box)); box-shadow: 0 0 0 1px var(--ltp-chosen); }
 .ltp-coloring .ltp-choices > button:focus-visible { outline: 3px solid color-mix(in srgb, var(--ltp-chosen) 60%, transparent); outline-offset: 2px; }
@@ -270,8 +277,8 @@
 .ltp-hex { display: flex; align-items: center; gap: 6px; box-sizing: border-box; width: 166px; height: 34px; padding: 0 8px; border: 1px solid var(--background-modifier-border, #ccc); border-radius: 8px; font-size: 14px; }
 .ltp-hex:focus-within { border-color: var(--ltp-chosen); }
 .ltp-hex.ltp-wrong { border-color: var(--text-error, #e03131); }
-.ltp-hex > input[type='text'], .ltp-hex > input[type='text']:focus { all: unset; flex: 1; min-width: 0; font-size: 14px; }
-.ltp-coloring .ltp-hex > button, .ltp-coloring .ltp-hex > button:hover { all: unset; display: flex; padding-left: 7px; border-left: 1px solid var(--background-modifier-border, #ccc); cursor: pointer; }
+.ltp-hex > input[type='text'], .ltp-hex > input[type='text']:focus { flex: 1; min-width: 0; font-size: 14px; }
+.ltp-coloring .ltp-hex > button, .ltp-coloring .ltp-hex > button:hover { display: flex; padding-left: 7px; border-left: 1px solid var(--background-modifier-border, #ccc); cursor: pointer; }
 .ltp-hex > button:focus-visible { outline: 2px solid var(--ltp-chosen); }
 .ltp-wrong-hex { width: 166px; color: var(--text-error, #e03131); font-size: 12px; line-height: 1.3; }
 .ltp-search { font-size: 13px; }
@@ -393,7 +400,8 @@
 .ltp-picture .ltp-tone-new { --ltp-tone: #2f9e44; --ltp-tint: #ebfbee; }
 .ltp-picture .ltp-tone-gone { --ltp-tone: #e03131; --ltp-tint: #fff5f5; }
 .ltp-picture .ltp-tone-changed { --ltp-tone: #d9730d; --ltp-tint: #fff9db; }
-.ltp-picture :is(.ltp-tone-new, .ltp-tone-gone, .ltp-tone-changed) { --ltp-ink: var(--ltp-tone) !important; --ltp-fill: var(--ltp-tint) !important; opacity: 1; }
+/* They count for more than what the kind of a box or line says, and for as much as its selection. */
+.ltp-tree.ltp-picture :is(.ltp-tone-new, .ltp-tone-gone, .ltp-tone-changed) { --ltp-ink: var(--ltp-tone); --ltp-fill: var(--ltp-tint); opacity: 1; }
 .ltp-picture .ltp-line:is(.ltp-tone-new, .ltp-tone-gone, .ltp-tone-changed) { stroke-width: 3; }
 .ltp-picture .ltp-line.ltp-tone-gone:not(.ltp-head) { stroke-dasharray: 7 6; }
 .ltp-picture .ltp-line.ltp-head { stroke-width: 1.5; }
@@ -407,4 +415,4 @@
 .ltp-tag.ltp-between { top: 0; right: auto; bottom: auto; left: 0; z-index: 1; max-width: none; white-space: nowrap; pointer-events: none; }
 /* Where a picture is drawn before it is copied, and the copy, which has its full size. */
 .ltp-unseen { position: fixed; top: 0; left: -10000px; width: 1000px; }
-.ltp-tree.ltp-copied { width: calc(var(--ltp-width) * 1px) !important; height: calc(var(--ltp-height) * 1px) !important; max-height: none; aspect-ratio: auto; }
+.ltp-still.ltp-copied { width: calc(var(--ltp-width) * 1px); height: calc(var(--ltp-height) * 1px); max-height: none; aspect-ratio: auto; }
