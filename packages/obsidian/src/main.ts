@@ -1,13 +1,16 @@
-import { normalizePath, Notice, Plugin, TFile } from 'obsidian';
+import { normalizePath, Notice, Platform, Plugin, TFile } from 'obsidian';
 import type { TreeKind } from '@ltp/engine';
+import { CHANGES_VIEW, ChangesView } from './changes-view.ts';
 import { ImportModal } from './import-modal.ts';
 import { KINDS, newTree } from './new-tree.ts';
+import { isSnapshot, takeSnapshot } from './snapshots.ts';
 import { embedTreesAsTrees } from './tree-embed.ts';
-import { isTree, openAsTree, openTreesAsTrees, TREE_VIEW, TreeView } from './tree-view.ts';
+import { isTree, openAsTree, openTreesAsTrees, settle, TREE_VIEW, TreeView } from './tree-view.ts';
 
 export default class LogicalThinkingProcess extends Plugin {
   override onload(): void {
     this.registerView(TREE_VIEW, (leaf) => new TreeView(leaf));
+    this.registerView(CHANGES_VIEW, (leaf) => new ChangesView(leaf));
     this.register(openTreesAsTrees(this.app));
     this.register(embedTreesAsTrees(this.app));
     this.addCommand({
@@ -30,6 +33,14 @@ export default class LogicalThinkingProcess extends Plugin {
         return true;
       },
     });
+    const forTree = (use: (note: TFile) => Promise<void>) => (isChecking: boolean) => {
+      const file = this.app.workspace.getActiveFile();
+      if (file === null || !isTree(this.app, file) || isSnapshot(this.app, file)) return false;
+      if (!isChecking) void use(file);
+      return true;
+    };
+    this.addCommand({ id: 'snapshot', name: 'Snapshot', checkCallback: forTree((note) => this.#snapshot(note)) });
+    this.addCommand({ id: 'changes', name: 'Changes since last snapshot', checkCallback: forTree((note) => this.#showChanges(note)) });
     this.registerEvent(
       this.app.workspace.on('file-menu', (menu, file, _, leaf) => {
         if (!(file instanceof TFile) || !isTree(this.app, file)) return;
@@ -39,8 +50,29 @@ export default class LogicalThinkingProcess extends Plugin {
             .setIcon('network')
             .onClick(() => openAsTree(this.app, file, leaf ?? this.app.workspace.getLeaf(false))),
         );
+        if (isSnapshot(this.app, file)) return;
+        menu.addItem((item) => item.setTitle('Snapshot').setIcon('camera').onClick(() => this.#snapshot(file)));
+        menu.addItem((item) => item.setTitle('Changes since last snapshot').setIcon('git-compare').onClick(() => this.#showChanges(file)));
       }),
     );
+  }
+
+  async #snapshot(note: TFile): Promise<void> {
+    await settle(this.app, note);
+    await takeSnapshot(this.app, note);
+  }
+
+  /** Shows them in the tab that already does so, or else in a new one; pictures that are open are composed again. */
+  async #showChanges(note: TFile): Promise<void> {
+    if (Platform.isMobile) {
+      new Notice('The pictures of what changed are made on a computer.');
+      return;
+    }
+    await settle(this.app, note);
+    const { workspace } = this.app;
+    const leaf = workspace.getLeavesOfType(CHANGES_VIEW).find((one) => one.getViewState().state?.['file'] === note.path) ?? workspace.getLeaf('tab');
+    await leaf.setViewState({ type: CHANGES_VIEW, state: { file: note.path }, active: true });
+    await workspace.revealLeaf(leaf);
   }
 
   /** Makes an empty tree where Obsidian puts new notes, and opens it. */

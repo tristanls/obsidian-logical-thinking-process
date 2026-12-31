@@ -381,3 +381,30 @@
 .ltp-phone .ltp-row { align-items: center; }
 .ltp-phone .ltp-row > button, .ltp-phone .ltp-details .ltp-ways button { min-width: 44px; height: 40px; font-size: 14px; }
 .ltp-phone .ltp-relating .ltp-page button.ltp-entity { font-size: 16px; }
+
+/* A picture of what changed is shown to others, so it is light and has the stand-in colors in every theme. */
+.ltp-picture {
+  --text-muted: initial; --text-error: initial; --text-normal: initial; --text-faint: initial;
+  --background-primary: initial; --background-secondary: initial;
+  --color-red: initial; --color-orange: initial; --color-green: initial; --color-blue: initial; --font-interface: initial;
+  color-scheme: light;
+}
+.ltp-picture .ltp-tone-same { opacity: 0.45; }
+.ltp-picture .ltp-tone-new { --ltp-tone: #2f9e44; --ltp-tint: #ebfbee; }
+.ltp-picture .ltp-tone-gone { --ltp-tone: #e03131; --ltp-tint: #fff5f5; }
+.ltp-picture .ltp-tone-changed { --ltp-tone: #d9730d; --ltp-tint: #fff9db; }
+.ltp-picture :is(.ltp-tone-new, .ltp-tone-gone, .ltp-tone-changed) { --ltp-ink: var(--ltp-tone) !important; --ltp-fill: var(--ltp-tint) !important; opacity: 1; }
+.ltp-picture .ltp-line:is(.ltp-tone-new, .ltp-tone-gone, .ltp-tone-changed) { stroke-width: 3; }
+.ltp-picture .ltp-line.ltp-tone-gone:not(.ltp-head) { stroke-dasharray: 7 6; }
+.ltp-picture .ltp-line.ltp-head { stroke-width: 1.5; }
+.ltp-picture .ltp-joint:is(.ltp-tone-new, .ltp-tone-gone) { stroke: var(--ltp-tone); }
+.ltp-was, .ltp-picture .ltp-tone-gone .ltp-text { text-decoration: line-through; }
+.ltp-was { color: var(--text-muted, #555); }
+.ltp-tag { position: absolute; right: 8px; bottom: calc(100% - 9px); box-sizing: border-box; max-width: calc(100% - 16px); padding: 1px 9px; border-radius: 9px; background: var(--ltp-tone); color: #fff; font: 600 13px/1.3 sans-serif; }
+/* Beside the mark, which is too small for it, and clear of the arrows that pass it. */
+.ltp-mark > .ltp-tag { right: auto; bottom: auto; left: calc(100% + 6px); max-width: none; white-space: nowrap; }
+/* Between arrows that no longer lead through a mark. */
+.ltp-tag.ltp-between { top: 0; right: auto; bottom: auto; left: 0; z-index: 1; max-width: none; white-space: nowrap; pointer-events: none; }
+/* Where a picture is drawn before it is copied, and the copy, which has its full size. */
+.ltp-unseen { position: fixed; top: 0; left: -10000px; width: 1000px; }
+.ltp-tree.ltp-copied { width: calc(var(--ltp-width) * 1px) !important; height: calc(var(--ltp-height) * 1px) !important; max-height: none; aspect-ratio: auto; }

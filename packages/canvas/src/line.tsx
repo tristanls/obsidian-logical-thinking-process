@@ -5,15 +5,23 @@ import { rounded } from './detour.ts';
 import type { Line, Point } from './drawing.ts';
 import { LoopSign } from './loop.tsx';
 import { Notes, notesOf } from './notes.tsx';
+import { toneClass } from './shapes.tsx';
 import { headPath, reversed, scrawl } from './sketch.ts';
+import type { Tone } from './telling.ts';
 
-export type LineEdge = Edge<{ line: Line; actions: Actions }, 'line'>;
+export type LineEdge = Edge<{
+  line: Line;
+  /** Only in a picture of what changed: how the line is colored, and each of its strands past the mark of a group. */
+  tone?: Tone | 'same' | undefined;
+  past?: readonly (Tone | undefined)[];
+  actions: Actions;
+}, 'line'>;
 
 const POSITIONS = { top: Position.Top, right: Position.Right, bottom: Position.Bottom, left: Position.Left };
 
 /** Draws a line between the points computed for it, wherever the handles of its shapes are. */
 export function LineView({ data, selected }: EdgeProps<LineEdge>) {
-  const { line, actions } = data!;
+  const { line, tone, past, actions } = data!;
   const { kind, of, start, end, turn = { from: start.y, to: end.y }, sides, assumed, back } = line;
   const [path, x, y] = getBezierPath({
     sourceX: start.x,
@@ -31,14 +39,14 @@ export function LineView({ data, selected }: EdgeProps<LineEdge>) {
   if (kind === 'joint') {
     return (
       <>
-        <circle className={`ltp-joint ${selected ? 'ltp-selected' : ''}`} cx={start.x} cy={start.y} r={5} />
+        <circle className={`ltp-joint ${selected ? 'ltp-selected' : ''} ${toneClass(tone)}`} cx={start.x} cy={start.y} r={5} />
         <EdgeLabelRenderer>
           <div className="ltp-line-notes" style={{ transform: `translate(${start.x + 14}px, ${start.y}px)` }}><Notes notes={notesOf(of)} actions={actions} /></div>
         </EdgeLabelRenderer>
       </>
     );
   }
-  if (line.strands !== undefined) return <Strands line={line} selected={selected === true} actions={actions} />;
+  if (line.strands !== undefined) return <Strands line={line} tones={past} selected={selected === true} actions={actions} />;
   // The mark of a group, a `?` and the sign of a loop show their notes themselves.
   const notes = back !== undefined || ('kind' in of && (of.kind !== 'entity' || line.from === line.id)) ? [] : notesOf(of);
   // A conflict has no ends to move, and a `?` stays with its arrow.
@@ -46,7 +54,7 @@ export function LineView({ data, selected }: EdgeProps<LineEdge>) {
     ...('kind' in of && of.kind === 'entity' ? [{ end: 'cause' as const, at: start, fixed: end }] : []),
     { end: 'effect' as const, at: end, fixed: start },
   ];
-  const classes = `ltp-line ltp-${kind} ${back === undefined ? '' : 'ltp-back'} ${selected ? 'ltp-selected' : ''} ${assumed !== undefined && assumed.broken > 0 ? 'ltp-broken' : ''}`;
+  const classes = `ltp-line ltp-${kind} ${back === undefined ? '' : 'ltp-back'} ${selected ? 'ltp-selected' : ''} ${assumed !== undefined && assumed.broken > 0 ? 'ltp-broken' : ''} ${toneClass(tone)}`;
   const heads = headsOf(line, whole);
   return (
     <>
@@ -71,10 +79,10 @@ export function LineView({ data, selected }: EdgeProps<LineEdge>) {
 }
 
 /** The arrows that pass the mark of a group, from there to the effect or the mark of the group around it; they are selected and moved as one. */
-function Strands({ line: { kind, id, of, strands }, selected, actions }: { line: Line; selected: boolean; actions: Actions }) {
+function Strands({ line: { kind, id, of, strands }, tones, selected, actions }: { line: Line; tones: readonly (Tone | undefined)[] | undefined; selected: boolean; actions: Actions }) {
   return strands!.map(({ start, end, isBack = false }, i) => {
     const [path] = getBezierPath({ sourceX: start.x, sourceY: start.y, targetX: end.x, targetY: end.y, sourcePosition: Position.Top, targetPosition: Position.Bottom });
-    const classes = `ltp-line ltp-${kind} ${isBack ? 'ltp-back' : ''} ${selected ? 'ltp-selected' : ''}`;
+    const classes = `ltp-line ltp-${kind} ${isBack ? 'ltp-back' : ''} ${selected ? 'ltp-selected' : ''} ${toneClass(tones && (tones[i] ?? 'same'))}`;
     return (
       <g key={i}>
         <BaseEdge className={classes} path={scrawl(path, `${id} ${i}`)} />

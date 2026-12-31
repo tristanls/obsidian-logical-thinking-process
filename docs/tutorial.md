@@ -14,6 +14,7 @@ The README also lists [every command and gesture](../README.md#use), including t
 5. [Build the other trees](#5-build-the-other-trees)
 6. [Link the trees](#6-link-the-trees)
 7. [Import Excalidraw boards](#7-import-excalidraw-boards)
+8. [Show others what changed](#8-show-others-what-changed)
 
 ## 1. Make a tree
 
@@ -386,3 +387,25 @@ The report that opens lists under **To settle** what could not be read for certa
 Click the name of a tree in the report to open it.
 
 ![A board is imported, and the report opens](tutorial/import.gif)
+
+## 8. Show others what changed
+
+People who follow a tree want to see what is different, not to search the whole tree for it.
+
+### Take a snapshot
+
+Take a snapshot whenever you have shown the tree to others: press Ctrl/Cmd+P, type `snapshot` and press Enter to run **Snapshot**.
+It keeps the tree as it is now, in the folder `Snapshots`.
+
+![A snapshot is taken from the command palette](tutorial/snapshot.gif)
+
+### Make a picture of the changes
+
+1. After the tree has changed, run **Changes since last snapshot** in the command palette.
+2. Move boxes where the picture is clearer for it, and right-click the empty canvas and choose **New note** to explain something.
+3. Click **Copy picture**, and paste it into your post.
+4. Click **Copy text** for a list of the same changes.
+
+The picture is a copy, so the tree itself stays as it is.
+
+![The changes are shown, explained with a note and copied](tutorial/changes.gif)

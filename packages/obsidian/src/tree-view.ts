@@ -4,6 +4,7 @@ import { showTree } from '@ltp/canvas';
 import type { MenuItem, Shown, TreeProps } from '@ltp/canvas';
 import { AS_TEXT, numberAt, opensAsTree } from './opening.ts';
 import { otherTrees } from './other-trees.ts';
+import { isSnapshot } from './snapshots.ts';
 import { TreeFile } from './tree-file.ts';
 
 export const TREE_VIEW = 'ltp-tree';
@@ -59,8 +60,8 @@ export class TreeView extends FileView {
     const shown = showTree(element, {
       ...surroundings(this.app, note),
       store: file.store,
-      isReadOnly: Platform.isMobile && !Platform.isPhone,
-      isPhone: Platform.isPhone,
+      isReadOnly: (Platform.isMobile && !Platform.isPhone) || isSnapshot(this.app, note),
+      isPhone: Platform.isPhone && !isSnapshot(this.app, note),
     });
     this.#open = { note, file, shown };
     file.store.subscribe(() => {
@@ -85,6 +86,12 @@ export class TreeView extends FileView {
     super.setEphemeralState(state);
     const number = numberAt(state);
     if (number !== undefined) this.#open?.shown.visit(number);
+  }
+
+  /** Writes what was done up to now, also what is still being typed. */
+  async settle(): Promise<void> {
+    this.#open?.shown.finish();
+    await this.#save();
   }
 
   async #save(): Promise<void> {
@@ -122,13 +129,18 @@ export function surroundings(app: App, note: TFile): Omit<TreeProps, 'store'> {
 /** Reads the trees in the other notes of the vault. */
 async function loadOthers(app: App, note: TFile): Promise<ReturnType<typeof otherTrees>> {
   const { vault, metadataCache } = app;
-  const files = vault.getMarkdownFiles().filter((file) => file !== note && isTree(app, file));
+  const files = vault.getMarkdownFiles().filter((file) => file !== note && isTree(app, file) && !isSnapshot(app, file));
   const notes = await Promise.all(files.map(async (file) => ({ path: file.path, text: await vault.cachedRead(file) })));
   const linkTo = (path: string) => {
     const file = vault.getAbstractFileByPath(path);
     return file instanceof TFile ? metadataCache.fileToLinktext(file, note.path) : path;
   };
   return otherTrees(note.path, notes, (link, from) => metadataCache.getFirstLinkpathDest(link, from)?.path, linkTo);
+}
+
+/** Writes what the drawings of a note have not written yet. */
+export async function settle({ workspace }: App, note: TFile): Promise<void> {
+  for (const { view } of workspace.getLeavesOfType(TREE_VIEW)) if (view instanceof TreeView && view.file === note) await view.settle();
 }
 
 /** Shows the tree in a note in the given place; without one, where it is shown already, or else in a new tab. */
@@ -168,7 +180,7 @@ export function isTree({ metadataCache }: App, file: TFile): boolean {
   return metadataCache.getFileCache(file)?.frontmatter?.['ltp'] !== undefined;
 }
 
-function showMenu(items: MenuItem[], event: MouseEvent): void {
+export function showMenu(items: MenuItem[], event: MouseEvent): void {
   const menu = new Menu();
   for (const { title, section, isChecked, choose } of items) {
     // A choice may open a text box, which must not lose the focus to the menu as it closes.

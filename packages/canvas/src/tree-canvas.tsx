@@ -39,6 +39,8 @@ import type { Choice } from './menu.ts';
 import { Dropping, Naming, Opening, Outcome, Reserving, Search, Tools } from './panels.tsx';
 import { findCause, isCurve, partsOf } from './parts.ts';
 import type { Part } from './parts.ts';
+import { tonesPast, wordsBetween } from './picture.ts';
+import type { Marks } from './picture.ts';
 import { frtsFor, violatedBy } from './relate.ts';
 import type { Kinship } from './relate.ts';
 import { Relating } from './relating.tsx';
@@ -83,6 +85,8 @@ export interface TreeProps {
   isMac: boolean;
   /** Shows the whole tree as a picture that nothing in it responds to, as high as its width asks for unless the page says otherwise. */
   isStill?: boolean;
+  /** What is said of the parts of a tree that was composed to show what changed; all others are faded, except for what is added here. */
+  marks?: Marks | undefined;
 }
 
 /** An entity marked in the drawing, around which it opens, and what a tap on any entity does. */
@@ -107,6 +111,8 @@ const edgeTypes = { line: LineView };
 const WITHOUT_NAME = { hideAttribution: true };
 /** Commands that change nothing in the tree. */
 const VIEWING: readonly Command['kind'][] = ['search', 'questions', 'archive', 'system', 'show tree', 'show selection', 'cancel'];
+/** Commands for the lists beside a tree, which a composed one does not have. */
+const LISTING: readonly Command['kind'][] = ['search', 'questions', 'details', 'archive', 'system'];
 /** How far the pointer moves, in pixels, before a press on the edge of an entity becomes an arrow. */
 const HOLD = 4;
 /** How near to its first point, in pixels, a click closes a line. */
@@ -141,7 +147,7 @@ function planeOf(shape: Shape): number {
 }
 
 /** Shows a tree and changes it by running edits in its store; selection, typing and dragging are held here. */
-export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, onMenu, loadOthers, isMac, isStill = false, isReadOnly = isStill, picking, controls }: TreeProps & { id: string; picking?: Picking; controls: Controls }) {
+export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, onMenu, loadOthers, isMac, isStill = false, isReadOnly = isStill, marks, picking, controls }: TreeProps & { id: string; picking?: Picking; controls: Controls }) {
   const subscribe = useCallback((changed: () => void) => store.subscribe(changed), [store]);
   const tree = useSyncExternalStore(subscribe, () => store.tree);
   const confirmed = useSyncExternalStore(subscribe, () => store.confirmed);
@@ -787,7 +793,7 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
     if (target?.closest?.('.ltp-picker') && !event.ctrlKey && !event.metaKey) return false;
     if (target?.closest?.('button') && (event.key === 'Enter' || event.key === ' ')) return false;
     const command = commandOf(event, isMac);
-    if (command === undefined || (isReadOnly && !VIEWING.includes(command.kind))) return false;
+    if (command === undefined || (isReadOnly && !VIEWING.includes(command.kind)) || (marks && LISTING.includes(command.kind))) return false;
     return carry(command);
   };
 
@@ -840,6 +846,10 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
   const target = arrow?.over;
   const others = useMemo(() => left.others?.(tree), [left.others, tree]);
   const violating = useMemo(() => (others === undefined || !isGoalTree ? undefined : violatedBy(tree, others)), [others, tree, isGoalTree]);
+  const composed = useMemo(() => {
+    const { shapes, lines } = marks ? draw(confirmed, new Map()) : { shapes: [], lines: [] };
+    return new Set([...shapes.map((shape) => ('of' in shape ? shape.of : shape.id)), ...lines.map(({ of }) => of.id)]);
+  }, [marks, confirmed]);
   const nodes = useKept(useMemo(() => {
     const entities = new Map(tree.entities.map((entity) => [entity.id, entity]));
     const notes = new Map(tree.notes.map((note) => [note.id, note]));
@@ -860,6 +870,9 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
         isTarget: landed?.on === shape.id || (target !== undefined && ('shape' in target ? target.shape : target.id) === shape.id),
         covered: covered.get(shape.id) ?? '',
         isSource: !isReadOnly && tool !== 'pan',
+        change: marks && marks.entities.get(of),
+        word: marks?.groups.get(shape.id),
+        tone: marks && (marks.entities.get(of)?.tone ?? toneIn(marks, composed, of === '' ? shape.id : of)),
       };
     };
     return drawing.shapes.map((shape): ShapeNode => {
@@ -878,7 +891,7 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
         zIndex: dragged.has(shape.id) && ('side' in shape || (drawing.isSideways && 'of' in shape)) ? HELD : planeOf(shape),
       };
     });
-  }, [tree, shown.known, violating, drawing, dragged, heights, sizes, selection, typing, target, landed, tool, isEditable, isReadOnly, actions]));
+  }, [tree, shown.known, violating, drawing, dragged, heights, sizes, selection, typing, target, landed, tool, isEditable, isReadOnly, marks, composed, actions]));
   const edges = useKept(useMemo(
     () =>
       drawing.lines.map((line): LineEdge => ({
@@ -886,11 +899,11 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
         type: 'line',
         source: line.from,
         target: line.to,
-        data: { line, actions },
+        data: { line, actions, ...(marks && { tone: toneIn(marks, composed, line.of.id), past: tonesPast(line, drawing.lines, marks) }) },
         selected: selection.has(line.id),
         ...(line.kind === 'joint' && { zIndex: JOINTS }),
       })),
-    [drawing, selection, actions],
+    [drawing, selection, marks, composed, actions],
   ));
 
   /** A box drawn on the canvas selects entities and notes, not all the lines and marks that it crosses. */
@@ -1077,7 +1090,7 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
     <ReactFlow<ShapeNode, LineEdge>
       ref={container}
       id={id}
-      className={`ltp-tree ltp-of-${tree.kind} ltp-tool-${tool} ${isStill ? 'ltp-still' : ''}`}
+      className={`ltp-tree ltp-of-${tree.kind} ltp-tool-${tool} ${isStill ? 'ltp-still' : ''} ${marks ? 'ltp-picture' : ''}`}
       nodes={nodes}
       edges={edges}
       nodeTypes={nodeTypes}
@@ -1134,6 +1147,9 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
     >
       {!isStill && <ViewControls showInteractive={false} onFitView={() => fit()} />}
       <ViewportPortal>
+        {marks && wordsBetween(drawing.lines, marks).map(({ word, x, y }, i) => (
+          <div key={i} className="ltp-tag ltp-between ltp-tone-gone" style={{ transform: `translate(-50%, -50%) translate(${x}px, ${y}px)` }}>{word}</div>
+        ))}
         {stroke && <Drawn stroke={stroke} />}
         {bendable && (
           <Bends
@@ -1185,7 +1201,7 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
           )}
         </Panel>
       )}
-      {!picking && !isStill && (
+      {!picking && !isStill && !marks && (
         <Panel position="top-right" className={`ltp-side ${isAsking || isDetailing || isRecalling || isDefining ? 'ltp-wide' : ''}`}>
           {searching && (
             <Search
@@ -1466,5 +1482,8 @@ function useKept<Item extends { id: string }>(items: Item[]): Item[] {
     return next;
   }, [items]);
 }
+
+/** What was not composed was added by hand to explain it, and is not faded. */
+const toneIn = ({ relations }: Marks, composed: ReadonlySet<Id>, id: Id) => relations.get(id) ?? (composed.has(id) ? 'same' : undefined);
 
 const newId = (): Id => crypto.randomUUID();

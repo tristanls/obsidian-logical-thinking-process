@@ -103,6 +103,30 @@ In the drawing itself:
 | Line without an arrowhead, black and dashed unless you choose otherwise | A boundary that the author drew, such as the one between two systems |
 | Number in italics | Not yet written to the note, so the number may still change |
 
+### Show others what changed
+
+1. Run **Snapshot** in the command palette, or right-click the note of the tree and choose it, whenever you have told others about the tree.
+2. Change the tree.
+3. Run **Changes since last snapshot**.
+
+A tab opens with a picture for each update: changes that arrows connect are one update, and others are separate.
+
+- What is new is green, what is gone or no longer true is red, and what is there as before but says something else is orange.
+  A word on the box says what happened, and everything around it is faded.
+- Arrows of causes that are grouped otherwise than before are orange, with a word beside them, such as **now AND** or **no longer AND**.
+- The picture is a copy of that part of the tree, so move its boxes, and add notes, lines and areas to explain it; the tree itself stays as it is.
+- **Copy picture** puts it into the clipboard as a PNG, and **Save picture** into the vault.
+- The text beneath lists the same changes for a post; edit it and click **Copy text**.
+- If something else stands by now where a removed box stood, there is one picture of the tree before and one after.
+- Choose an earlier snapshot at the top left to compare with that one.
+- **Compare again** at the top right takes in what changed in the tree since; pictures that this changes lose what was done to them, and so do all when the tab is closed.
+- Boxes that were only moved, notes, areas, owners, due dates, links, reservations and relations to other trees are not told as changes, and the pictures leave them out.
+
+A snapshot is a note in the folder `Snapshots` beside the tree.
+It opens as a drawing that cannot be changed, and does not count as another tree in questions and links.
+Delete those that you no longer need.
+The pictures are made on a computer; a snapshot can be taken on a phone too.
+
 On a phone, a tree opens on one entity, with its effects above it and its causes below.
 
 - Tap another entity to go to it, and the number with `‹` at the top left to go back.

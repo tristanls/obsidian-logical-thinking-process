@@ -15,3 +15,15 @@
 /* On a canvas of Obsidian the author gives the box a size, and the canvas has a button of its own to open what is in it. */
 .canvas-node-content.ltp-embed :is(.ltp-canvas, .ltp-still) { height: 100% !important; max-height: none; aspect-ratio: auto; }
 .canvas-node-content.ltp-embed > .markdown-embed-link { display: none; }
+
+.workspace-leaf-content[data-type='ltp-changes'] .view-content { display: flex; padding: 0; overflow: hidden; }
+.ltp-changes > .ltp-canvas { flex: 1; min-width: 0; }
+.ltp-changes-side { display: flex; flex-direction: column; gap: var(--size-4-3); width: 320px; padding: var(--size-4-4); overflow-y: auto; border-right: 1px solid var(--background-modifier-border); }
+.ltp-changes-side p { margin: 0; color: var(--text-muted); font-size: var(--font-ui-small); }
+.ltp-changes-side select { width: 100%; margin-top: var(--size-4-1); }
+.ltp-changes-list { display: flex; flex-direction: column; gap: var(--size-4-1); max-height: 40%; overflow-y: auto; }
+.ltp-changes-side .ltp-changes-list > button { flex: none; justify-content: start; height: auto; padding: var(--size-4-2); white-space: normal; text-align: start; }
+.ltp-changes-side .ltp-changes-list > button[aria-pressed='true'] { background: var(--interactive-accent); color: var(--text-on-accent); }
+.ltp-changes-post { display: flex; flex: 1; flex-direction: column; gap: var(--size-4-2); }
+.ltp-changes-actions { display: flex; gap: var(--size-4-2); }
+.ltp-changes-post textarea { flex: 1; min-height: 160px; resize: vertical; }

@@ -12,7 +12,9 @@ import { Frame } from './frame.tsx';
 import { Notes, notesOf } from './notes.tsx';
 import { curvePath } from './curve.ts';
 import { colorStyle } from './picker.tsx';
+import type { Marks } from './picture.ts';
 import { barsPath, boxPath, hatch, ovalPath, scrawl, signPath, strokesOf } from './sketch.ts';
+import type { Tone } from './telling.ts';
 
 export type ShapeNode = Node<
   {
@@ -35,6 +37,11 @@ export type ShapeNode = Node<
     covered: string;
     /** Arrows can be drawn from its edge. */
     isSource: boolean;
+    /** Only in a picture of what changed: what to say of the entity, and how the shape is colored. */
+    change?: ReturnType<Marks['entities']['get']>;
+    tone?: Tone | 'same' | undefined;
+    /** What is said of a group there. */
+    word?: string | undefined;
     actions: Actions;
   },
   Shape['kind']
@@ -54,17 +61,21 @@ function Ends() {
 /** Leads up from a box to effects that are not shown. */
 const MORE = scrawl('M6 34 L6 3 M1.5 9 L6 2 L10.5 9', 'more', true);
 
+/** The class that colors a part of a picture of what changed. */
+export const toneClass = (tone: Tone | 'same' | undefined) => (tone === undefined ? '' : `ltp-tone-${tone}`);
+
 const SIDES = ['top', 'right', 'bottom', 'left'];
 
-export function EntityView({ selected, height = HEIGHT, data: { shape, kind, entity, violatedBy, state: value, isProvisional, typing, isTarget, covered, isSource, actions } }: Props) {
+export function EntityView({ selected, height = HEIGHT, data: { shape, kind, entity, violatedBy, state: value, isProvisional, typing, isTarget, covered, isSource, change, tone, actions } }: Props) {
   if (entity === undefined) return null;
   const { id, number, text } = entity;
-  const marks = `${selected ? 'ltp-selected' : ''} ${isTarget ? 'ltp-target' : ''} ${covered}`;
+  const marks = `${selected ? 'ltp-selected' : ''} ${isTarget ? 'ltp-target' : ''} ${covered} ${toneClass(tone)}`;
   const fixed = kind === 'ec' ? { x: shape.x, y: shape.y + height / 2 } : { x: shape.x + widthOf(shape) / 2, y: shape.y };
   return (
     <div className={`${classesOf(kind, entity, value)} ${marks}`}>
       <Frame path={'side' in shape && shape.side !== undefined ? signPath(shape.side) : boxPath(widthOf(shape), height, radiusOf(kind))} of={shape.id} isBroken={entity.draft || entity.system !== undefined} />
       <NumberOf entity={entity} isProvisional={isProvisional} />
+      {change?.was !== undefined && <div className="ltp-was">{change.was}</div>}
       {typing === undefined ? <div className="ltp-text">{text}</div> : <Editor text={typing} label={`Text of ${number}`} actions={actions} />}
       <Said kind={kind} entity={entity} violatedBy={violatedBy} onFollow={actions.follow} />
       {isSource && SIDES.map((side) => (
@@ -74,6 +85,7 @@ export function EntityView({ selected, height = HEIGHT, data: { shape, kind, ent
       {entity.servesMore && (
         <svg className="ltp-more" viewBox="0 0 12 34" role="img" aria-label="Also serves something not shown"><path d={MORE} /></svg>
       )}
+      {change !== undefined && <div className="ltp-tag">{change.words.join(', ')}</div>}
       <Ends />
     </div>
   );
@@ -87,24 +99,25 @@ export function NoteView({ selected, data: { note, typing, actions } }: Props) {
   );
 }
 
-export function MarkView({ selected, data: { shape, isTarget, actions } }: Props) {
+export function MarkView({ selected, data: { shape, isTarget, tone, word, actions } }: Props) {
   if (shape.kind !== 'mark') return null;
   const isAll = shape.group.kind === 'all of';
   return (
-    <div role="group" aria-label={isAll ? 'AND' : 'MAG'} className={`ltp-mark ${isAll ? 'ltp-all' : 'ltp-partly'} ${selected ? 'ltp-selected' : ''} ${isTarget ? 'ltp-target' : ''}`}>
+    <div role="group" aria-label={isAll ? 'AND' : 'MAG'} className={`ltp-mark ${isAll ? 'ltp-all' : 'ltp-partly'} ${selected ? 'ltp-selected' : ''} ${isTarget ? 'ltp-target' : ''} ${toneClass(tone)}`}>
       <Frame path={(isAll ? ovalPath : barsPath)(shape.width, shape.height)} of={shape.id} />
       {!isAll && 'MAG'}
       <Notes notes={notesOf(shape.group)} actions={actions} />
+      {word !== undefined && <div className="ltp-tag">{word}</div>}
       <Ends />
     </div>
   );
 }
 
-export function StubView({ selected, data: { shape, kind, isTarget, actions } }: Props) {
+export function StubView({ selected, data: { shape, kind, isTarget, tone, actions } }: Props) {
   if (shape.kind !== 'stub') return null;
   return (
     <div
-      className={`ltp-mark ltp-stub ${selected ? 'ltp-selected' : ''} ${isTarget ? 'ltp-target' : ''}`}
+      className={`ltp-mark ltp-stub ${selected ? 'ltp-selected' : ''} ${isTarget ? 'ltp-target' : ''} ${toneClass(tone)}`}
       title={shape.number === undefined ? 'Causes not yet considered' : 'An archived entity'}
     >
       <Frame path={boxPath(shape.width, shape.height, radiusOf(kind, 6))} of={shape.id} isBroken />
