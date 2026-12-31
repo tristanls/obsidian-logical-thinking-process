@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Elsewhere, Entity, State, TreeKind } from '@ltp/engine';
+import { radiusOf } from './sketch.ts';
 import { nameOfState } from './words.ts';
 
 /** The CSS classes that say what kind of entity it is in its tree, which in a list may be another than the one shown, given its state or the default for it. */
@@ -10,11 +11,6 @@ export function classesOf(kind: TreeKind, { role, draft, criticalCause, system }
     ...(system === undefined ? [] : ['ltp-elsewhere']),
     ...(radiusOf(kind) === 0 ? ['ltp-sharp'] : []),
   ].join(' ');
-}
-
-/** The radius of the corners of an entity's box: those of a Goal Tree and of a Prerequisite Tree are sharp. */
-export function radiusOf(kind: TreeKind, usual = 8): number {
-  return kind === 'goal' || kind === 'prt' ? 0 : usual;
 }
 
 export function NumberOf({ entity: { role, number }, isProvisional }: { entity: Entity; isProvisional: boolean }) {

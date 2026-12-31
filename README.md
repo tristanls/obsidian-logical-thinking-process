@@ -4,7 +4,7 @@ An Obsidian plugin for the trees of Dettmer's Logical Thinking Process.
 It handles Goal Trees, Current Reality Trees (CRT), Evaporating Clouds, Future Reality Trees (FRT) and Prerequisite Trees.
 
 Each tree is an ordinary Markdown note, which the plugin can show as a drawing.
-The plugin imports trees from Excalidraw, shows them, and changes them in the drawing or in the text of the note.
+The plugin imports trees from Excalidraw and exports them to it, shows them, and changes them in the drawing or in the text of the note.
 On a phone it shows one entity at a time; on a tablet the drawing can only be viewed so far.
 
 ![Causes are added to a tree and joined](docs/tutorial/overview.gif)
@@ -50,6 +50,22 @@ To import the same board again, first delete or rename its note.
 
 The report opens by itself.
 Its section **To settle** has a checkbox for everything that was left out or may mean something else; the rest lists what was inferred.
+
+### Export to Excalidraw
+
+Run **Export to Excalidraw** in an open tree, or right-click its note in the file list and choose it there.
+On a computer, a dialog asks where to save the drawing as an `.excalidraw` file.
+On a phone or tablet the file is written beside the note, and numbered if there is one with that name already; Obsidian leaves it out of its list of files, because it cannot open it.
+Open it on excalidraw.com or in any other program for such boards; the tree and the board are separate from then on.
+
+- Everything stands where it stands in the drawing, and arrows follow a box that is moved, but the mark of a group does not.
+- The board says what the drawing says, except for the owners.
+  Notes on boxes and arrows, links, the archive and the system definition are left out, because the drawing shows them only on a click.
+  So is **violated by**, which is written in the other tree.
+  The assumptions of an Evaporating Cloud are listed beneath it.
+- A CRT or an FRT keeps its numbers, wording, roles, arrows and groups when the board is imported again.
+  A group is lost if the arrow of another one crosses its mark.
+  Dates and links to other trees do not come back as such, and in the other kinds of tree the number becomes a part of the text.
 
 ### Show a tree
 

@@ -1,5 +1,5 @@
 import { isNecessity } from '@ltp/engine';
-import type { Applied, EditName, Entity, Impact, Question, State, TreeKind, Zone } from '@ltp/engine';
+import type { Applied, EditName, Entity, Impact, Loop, Question, State, TreeKind, Zone } from '@ltp/engine';
 
 type Reason = Extract<Applied, { ok: false }>['refused'];
 
@@ -40,6 +40,9 @@ export function nameOfState(kind: TreeKind, role: Entity['role'], value: State['
   if (role === 'OBSTACLE') return { holds: 'overcome', planned: 'in the way', dropped: 'cannot be overcome', 'not needed': 'no longer in the way' }[value];
   return { holds: 'met', planned: 'not met', dropped: 'cannot be had', 'not needed': 'not needed' }[value];
 }
+
+/** What stands on the arrow that closes a loop. */
+export const LOOP_SIGNS: Record<Loop['kind'], string> = { positive: '↻ +', negative: '↻ −' };
 
 /** What stands above and beneath an entity. */
 export interface Terms {

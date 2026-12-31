@@ -13,7 +13,7 @@ The README also lists [every command and gesture](../README.md#use), including t
 4. [Keep track of what is open](#4-keep-track-of-what-is-open)
 5. [Build the other trees](#5-build-the-other-trees)
 6. [Link the trees](#6-link-the-trees)
-7. [Import Excalidraw boards](#7-import-excalidraw-boards)
+7. [Import and export Excalidraw boards](#7-import-and-export-excalidraw-boards)
 8. [Show others what changed](#8-show-others-what-changed)
 
 ## 1. Make a tree
@@ -376,7 +376,9 @@ Right-click it, choose **Same as…**, search for its counterpart and click it.
 
 ![The injection of the cloud is linked to that of the FRT](tutorial/same-as.gif)
 
-## 7. Import Excalidraw boards
+## 7. Import and export Excalidraw boards
+
+### Import a board
 
 1. Put the `.excalidraw` files into the vault.
 2. Open the command palette and run **Import Excalidraw boards**.
@@ -387,6 +389,14 @@ The report that opens lists under **To settle** what could not be read for certa
 Click the name of a tree in the report to open it.
 
 ![A board is imported, and the report opens](tutorial/import.gif)
+
+### Export a tree
+
+Press Ctrl/Cmd+P, type `export to` and press Enter to run **Export to Excalidraw**.
+Choose in the dialog that opens where to save the board; the tree stays as it is.
+Open the file in Excalidraw to draw on it or to share it.
+
+![A tree is exported from the command palette](tutorial/export.gif)
 
 ## 8. Show others what changed
 

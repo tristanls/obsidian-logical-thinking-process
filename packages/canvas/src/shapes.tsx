@@ -7,13 +7,13 @@ import type { Actions } from './actions.ts';
 import { HEIGHT, widthOf } from './drawing.ts';
 import type { Shape } from './drawing.ts';
 import { Editor } from './editor.tsx';
-import { classesOf, NumberOf, radiusOf, Said } from './entity.tsx';
+import { classesOf, NumberOf, Said } from './entity.tsx';
 import { Frame } from './frame.tsx';
 import { Notes, notesOf } from './notes.tsx';
 import { curvePath } from './curve.ts';
 import { colorStyle } from './picker.tsx';
 import type { Marks } from './picture.ts';
-import { barsPath, boxPath, hatch, ovalPath, scrawl, signPath, strokesOf } from './sketch.ts';
+import { barsPath, boxPath, hatch, ovalPath, radiusOf, scrawl, signPath, strokesOf } from './sketch.ts';
 import type { Tone } from './telling.ts';
 
 export type ShapeNode = Node<

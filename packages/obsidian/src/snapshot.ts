@@ -1,4 +1,5 @@
 import { readTree, writeTree } from '@ltp/engine';
+import { freeName } from './new-tree.ts';
 
 /** The properties of a note that make it a snapshot: the link to its tree, and when it was taken. */
 export const OF = 'ltp-snapshot-of';
@@ -25,10 +26,7 @@ export function linkedIn(property: unknown): string | undefined {
 
 /** A snapshot is named after its tree and the day, and from the second one of a day on numbered. */
 export function snapshotName(tree: string, at: Date, isTaken: (name: string) => boolean): string {
-  const plain = `${tree} ${timeOf(at).slice(0, 10)}`;
-  let name = plain;
-  for (let count = 2; isTaken(name); count++) name = `${plain} ${count}`;
-  return name;
+  return freeName(`${tree} ${timeOf(at).slice(0, 10)}`, isTaken);
 }
 
 /** The time here, as Obsidian writes it in a property. */

@@ -1,12 +1,12 @@
 /*! roughjs, Copyright (c) 2019 Preet Shihn, is licensed under the MIT license. */
 import rough from 'roughjs';
-import type { Fill, Look, StrokeWidth } from '@ltp/engine';
+import type { Fill, Look, StrokeWidth, TreeKind } from '@ltp/engine';
 import { drift } from './drift.ts';
 import type { Point } from './drawing.ts';
 
 const pen = rough.generator();
 /** How unsteady the hand is, by the measure of Excalidraw: 0 draws exact lines, and from 1 on many outlines look as if drawn twice. */
-const ROUGHNESS = 0.75;
+export const ROUGHNESS = 0.75;
 
 /**
  * The strokes with which a hand would draw an SVG path, as another SVG path; the same ones every time for the same `of`,
@@ -20,7 +20,7 @@ export function scrawl(path: string, of: string, isBroken = false): string {
   return pen.toPaths(drawn).map(({ d }) => d).join(' ');
 }
 
-const WIDTHS: Record<StrokeWidth, number> = { thin: 1, medium: 2, bold: 4 };
+export const WIDTHS: Record<StrokeWidth, number> = { thin: 1, medium: 2, bold: 4 };
 
 /** The measures of the line of a curve and of the strokes that fill it, as Excalidraw has them. */
 export function strokesOf({ width, style }: Pick<Look, 'width' | 'style'>): { line: number; dashes?: string; filling: number } {
@@ -40,6 +40,11 @@ export function hatch(path: string, of: string, fill: Exclude<Fill, 'solid'> = '
 
 /** Half of the usual border, whose middle the outlines follow. */
 const RIM = 1;
+
+/** The radius of the corners of an entity's box: those of a Goal Tree and of a Prerequisite Tree are sharp. */
+export function radiusOf(kind: TreeKind, usual = 8): number {
+  return kind === 'goal' || kind === 'prt' ? 0 : usual;
+}
 
 /** A rectangle, whose corners are round unless the radius is 0. */
 export function boxPath(width: number, height: number, radius = 8): string {

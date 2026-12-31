@@ -30,7 +30,13 @@ const CLOUD: Partial<Tree> = {
 /** A note with a new tree, named after its kind and, if that is taken, numbered from 2. */
 export function newTree(kind: TreeKind, isTaken: (name: string) => boolean): { name: string; text: string } {
   const plain = KINDS.find((one) => one.kind === kind)!.name;
+  const name = freeName(plain, isTaken);
+  return { name, text: writeTree(tree({ kind, title: name, ...(kind === 'ec' && CLOUD) })) };
+}
+
+/** The name itself or, if that is taken, the first free one numbered from 2. */
+export function freeName(plain: string, isTaken: (name: string) => boolean): string {
   let name = plain;
   for (let count = 2; isTaken(name); count++) name = `${plain} ${count}`;
-  return { name, text: writeTree(tree({ kind, title: name, ...(kind === 'ec' && CLOUD) })) };
+  return name;
 }

@@ -1,6 +1,7 @@
 import { normalizePath, Notice, Platform, Plugin, TFile } from 'obsidian';
 import type { TreeKind } from '@ltp/engine';
 import { CHANGES_VIEW, ChangesView } from './changes-view.ts';
+import { exportToExcalidraw } from './export.ts';
 import { ImportModal } from './import-modal.ts';
 import { KINDS, newTree } from './new-tree.ts';
 import { isSnapshot, takeSnapshot } from './snapshots.ts';
@@ -33,6 +34,16 @@ export default class LogicalThinkingProcess extends Plugin {
         return true;
       },
     });
+    this.addCommand({
+      id: 'export-excalidraw',
+      name: 'Export to Excalidraw',
+      checkCallback: (isChecking) => {
+        const file = this.app.workspace.getActiveFile();
+        if (file === null || !isTree(this.app, file)) return false;
+        if (!isChecking) void exportToExcalidraw(this.app, file);
+        return true;
+      },
+    });
     const forTree = (use: (note: TFile) => Promise<void>) => (isChecking: boolean) => {
       const file = this.app.workspace.getActiveFile();
       if (file === null || !isTree(this.app, file) || isSnapshot(this.app, file)) return false;
@@ -50,6 +61,7 @@ export default class LogicalThinkingProcess extends Plugin {
             .setIcon('network')
             .onClick(() => openAsTree(this.app, file, leaf ?? this.app.workspace.getLeaf(false))),
         );
+        menu.addItem((item) => item.setTitle('Export to Excalidraw').setIcon('file-output').onClick(() => exportToExcalidraw(this.app, file)));
         if (isSnapshot(this.app, file)) return;
         menu.addItem((item) => item.setTitle('Snapshot').setIcon('camera').onClick(() => this.#snapshot(file)));
         menu.addItem((item) => item.setTitle('Changes since last snapshot').setIcon('git-compare').onClick(() => this.#showChanges(file)));

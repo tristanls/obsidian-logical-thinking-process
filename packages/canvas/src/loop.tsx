@@ -7,8 +7,8 @@ import { SIGN } from './drawing.ts';
 import type { Point } from './drawing.ts';
 import { Notes, notesOf } from './notes.tsx';
 import type { Round } from './round.ts';
+import { LOOP_SIGNS } from './words.ts';
 
-const SIGNS: Record<Loop['kind'], string> = { positive: '↻ +', negative: '↻ −' };
 export const LOOP_NAMES: Record<Loop['kind'], string> = { positive: 'Positive loop', negative: 'Negative loop' };
 
 /** Stands on the arrow that leads back in a loop: a click reads the loop aloud, and the wording of the author stands beneath the kind of loop. */
@@ -17,7 +17,7 @@ export function LoopSign({ cause: { id, notes, unread }, loop, at, selected, act
   const says = `${LOOP_NAMES[loop]}: read it aloud`;
   return (
     <div className={`ltp-loop-sign ${selected ? 'ltp-selected' : ''} nopan nodrag`} style={{ transform: `translate(-50%, -50%) translate(${at.x}px, ${at.y}px)`, ...(wording && { width: SIGN.worded }) }}>
-      <button type="button" title={says} aria-label={says} onClick={() => actions.read(id)}>{SIGNS[loop]}</button>
+      <button type="button" title={says} aria-label={says} onClick={() => actions.read(id)}>{LOOP_SIGNS[loop]}</button>
       {wording !== undefined && (
         <div className="ltp-says" style={{ WebkitLineClamp: SIGN.lines, lineHeight: `${SIGN.line}px` }} title={wording.text} onDoubleClick={({ currentTarget }) => actions.editNote(wording.id, wording.text, currentTarget)}>{wording.text}</div>
       )}
