@@ -1,12 +1,17 @@
 import { normalizePath, Notice, Platform, Plugin, TFile } from 'obsidian';
 import type { TreeKind } from '@ltp/engine';
 import { CHANGES_VIEW, ChangesView } from './changes-view.ts';
-import { exportToExcalidraw } from './export.ts';
+import { exportToExcalidraw, exportToWebsite } from './export.ts';
 import { ImportModal } from './import-modal.ts';
 import { KINDS, newTree } from './new-tree.ts';
 import { isSnapshot, takeSnapshot } from './snapshots.ts';
 import { embedTreesAsTrees } from './tree-embed.ts';
 import { isTree, openAsTree, openTreesAsTrees, settle, TREE_VIEW, TreeView } from './tree-view.ts';
+
+const EXPORTS = [
+  { id: 'export-excalidraw', name: 'Export to Excalidraw', icon: 'file-output', use: exportToExcalidraw },
+  { id: 'export-website', name: 'Export to website', icon: 'globe', use: exportToWebsite },
+];
 
 export default class LogicalThinkingProcess extends Plugin {
   override onload(): void {
@@ -34,16 +39,18 @@ export default class LogicalThinkingProcess extends Plugin {
         return true;
       },
     });
-    this.addCommand({
-      id: 'export-excalidraw',
-      name: 'Export to Excalidraw',
-      checkCallback: (isChecking) => {
-        const file = this.app.workspace.getActiveFile();
-        if (file === null || !isTree(this.app, file)) return false;
-        if (!isChecking) void exportToExcalidraw(this.app, file);
-        return true;
-      },
-    });
+    for (const { id, name, use } of EXPORTS) {
+      this.addCommand({
+        id,
+        name,
+        checkCallback: (isChecking) => {
+          const file = this.app.workspace.getActiveFile();
+          if (file === null || !isTree(this.app, file)) return false;
+          if (!isChecking) void use(this.app, file);
+          return true;
+        },
+      });
+    }
     const forTree = (use: (note: TFile) => Promise<void>) => (isChecking: boolean) => {
       const file = this.app.workspace.getActiveFile();
       if (file === null || !isTree(this.app, file) || isSnapshot(this.app, file)) return false;
@@ -61,7 +68,7 @@ export default class LogicalThinkingProcess extends Plugin {
             .setIcon('network')
             .onClick(() => openAsTree(this.app, file, leaf ?? this.app.workspace.getLeaf(false))),
         );
-        menu.addItem((item) => item.setTitle('Export to Excalidraw').setIcon('file-output').onClick(() => exportToExcalidraw(this.app, file)));
+        for (const { name, icon, use } of EXPORTS) menu.addItem((item) => item.setTitle(name).setIcon(icon).onClick(() => use(this.app, file)));
         if (isSnapshot(this.app, file)) return;
         menu.addItem((item) => item.setTitle('Snapshot').setIcon('camera').onClick(() => this.#snapshot(file)));
         menu.addItem((item) => item.setTitle('Changes since last snapshot').setIcon('git-compare').onClick(() => this.#showChanges(file)));

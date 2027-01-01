@@ -1,13 +1,11 @@
 import { isBroken, stateOf } from '@ltp/engine';
-import type { Assumption, Edit, Entity, Id } from '@ltp/engine';
+import type { Assumption, Edit, Id } from '@ltp/engine';
 import { brokenBy } from './cloud.ts';
 import type { Link } from './cloud.ts';
 import { Field, Part, Row } from './details.tsx';
 import type { Unkept } from './details.tsx';
 import { useShown } from './lists.tsx';
-
-/** What an entity says, or its number as long as it says nothing. */
-export const saying = ({ number, text }: Entity) => (text === '' ? number : text.replace(/[.\s]+$/, ''));
+import { saying } from './words.ts';
 
 /** What is assumed behind an arrow or a conflict, read aloud as Dettmer does, and the injections that break it. */
 export function Assumptions({ link: { kind, on, entity, other }, unkept, onRun, onInject }: {

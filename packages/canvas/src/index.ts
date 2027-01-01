@@ -5,5 +5,8 @@ export { picturesOf } from './picture.ts';
 export type { Marks, Picture } from './picture.ts';
 export { toExcalidraw } from './excalidraw.ts';
 export { toPng } from './png.ts';
+export { fontOn } from './styles.ts';
 export { subjectOf, tell } from './telling.ts';
 export { measureOn } from './wrap.ts';
+export type { Measure } from './wrap.ts';
+export { toWebsite } from './website.ts';

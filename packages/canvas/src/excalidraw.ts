@@ -4,8 +4,9 @@ import { linksOf } from './cloud.ts';
 import { boundsOf } from './curve.ts';
 import { BOX_WIDTH, draw, extent, heightOf, middleOfLine, widthOf } from './drawing.ts';
 import type { Drawing, Heights, Line, Placed, Point, Shape, Side } from './drawing.ts';
-import { edgeOf } from './seat.ts';
+import { coveredEdges } from './seat.ts';
 import { radiusOf, ROUGHNESS, WIDTHS } from './sketch.ts';
+import { controlsOf } from './way.ts';
 import { LOOP_SIGNS, nameOfState } from './words.ts';
 import { wrap } from './wrap.ts';
 import type { Measure } from './wrap.ts';
@@ -99,7 +100,7 @@ export function toExcalidraw(tree: Tree, measure: Measure): string {
   }));
   const alone = measured(draw(tree, new Map()), () => new Set());
   const seated = draw(tree, alone);
-  const heights = measured(seated, (box) => coveredEdges(seated, box, alone));
+  const heights = measured(seated, (box) => coveredEdges(seated.shapes, box, alone));
   const drawing = draw(tree, heights);
 
   const board = new Board(measure);
@@ -286,10 +287,6 @@ function smallPrint(tree: Tree, entity: Entity): string[] {
 /** Whether an entity is marked as met or overcome, which only trees do that ask what is needed. */
 const isMarkedMet = (tree: Tree, entity: Entity) => isNecessity(tree.kind) && stateOf(tree, entity) === 'holds';
 
-function coveredEdges({ shapes }: Drawing, box: Placed, heights: Heights): Set<Side> {
-  return new Set(shapes.flatMap((sign) => ('seat' in sign && sign.seat?.plane === 'front' && sign.seat.on.includes(box.id) ? [edgeOf(sign, box, heights)] : [])));
-}
-
 function layOut(tree: Tree, entity: Entity, { side }: Placed, covered: ReadonlySet<Side>, measure: Measure): Laid {
   const label = labelOf(tree, entity);
   const size = side === undefined ? SIZE.text : SIZE.sign;
@@ -408,20 +405,11 @@ function pointsOf({ kind, start, end, turn, sides, back }: Line): Point[] {
   return [...(turn.from === start.y ? [] : [start]), ...curved(lower, upper, 'top', 'bottom'), ...(turn.to === end.y ? [] : [end])];
 }
 
-const OUTWARDS: Record<Side, Point> = { top: { x: 0, y: -1 }, right: { x: 1, y: 0 }, bottom: { x: 0, y: 1 }, left: { x: -1, y: 0 } };
-
 /** Places on the curve that the canvas draws from one side of a shape to that of another, enough for Excalidraw to draw nearly the same. */
 function curved(start: Point, end: Point, from: Side, to: Side): Point[] {
   const aside = from === 'top' || from === 'bottom' ? end.x - start.x : end.y - start.y;
   if (Math.abs(aside) < STRAIGHT) return [start, end];
-  /** As far as React Flow lets a curve go on in the direction in which it leaves a shape. */
-  const onward = (at: Point, other: Point, side: Side): Point => {
-    const { x, y } = OUTWARDS[side];
-    const ahead = (other.x - at.x) * x + (other.y - at.y) * y;
-    const far = ahead >= 0 ? ahead / 2 : 6.25 * Math.sqrt(-ahead);
-    return { x: at.x + x * far, y: at.y + y * far };
-  };
-  const [first, second] = [onward(start, end, from), onward(end, start, to)];
+  const [first, second] = controlsOf(start, end, from, to);
   const on = (t: number, axis: 'x' | 'y') => (1 - t) ** 3 * start[axis] + 3 * (1 - t) ** 2 * t * first[axis] + 3 * (1 - t) * t ** 2 * second[axis] + t ** 3 * end[axis];
   return [start, ...[0.2, 0.8].map((t) => ({ x: on(t, 'x'), y: on(t, 'y') })), end];
 }

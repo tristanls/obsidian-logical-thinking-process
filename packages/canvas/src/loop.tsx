@@ -1,15 +1,12 @@
 import type { Citation, Edit, Entity, Id, Loop } from '@ltp/engine';
 import type { Actions } from './actions.ts';
-import { saying } from './assumptions.tsx';
 import { Field, Part } from './details.tsx';
 import type { Unkept } from './details.tsx';
 import { SIGN } from './drawing.ts';
 import type { Point } from './drawing.ts';
 import { Notes, notesOf } from './notes.tsx';
 import type { Round } from './round.ts';
-import { LOOP_SIGNS } from './words.ts';
-
-export const LOOP_NAMES: Record<Loop['kind'], string> = { positive: 'Positive loop', negative: 'Negative loop' };
+import { LOOP_NAMES, LOOP_SIGNS, saying } from './words.ts';
 
 /** Stands on the arrow that leads back in a loop: a click reads the loop aloud, and the wording of the author stands beneath the kind of loop. */
 export function LoopSign({ cause: { id, notes, unread }, loop, at, selected, actions }: { cause: Citation; loop: Loop['kind']; at: Point; selected: boolean; actions: Actions }) {

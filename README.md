@@ -4,7 +4,7 @@ An Obsidian plugin for the trees of Dettmer's Logical Thinking Process.
 It handles Goal Trees, Current Reality Trees (CRT), Evaporating Clouds, Future Reality Trees (FRT) and Prerequisite Trees.
 
 Each tree is an ordinary Markdown note, which the plugin can show as a drawing.
-The plugin imports trees from Excalidraw and exports them to it, shows them, and changes them in the drawing or in the text of the note.
+The plugin imports trees from Excalidraw, exports them to it or as a website, shows them, and changes them in the drawing or in the text of the note.
 On a phone it shows one entity at a time; on a tablet the drawing can only be viewed so far.
 
 ![Causes are added to a tree and joined](docs/tutorial/overview.gif)
@@ -66,6 +66,21 @@ Open it on excalidraw.com or in any other program for such boards; the tree and 
 - A CRT or an FRT keeps its numbers, wording, roles, arrows and groups when the board is imported again.
   A group is lost if the arrow of another one crosses its mark.
   Dates and links to other trees do not come back as such, and in the other kinds of tree the number becomes a part of the text.
+
+### Export to website
+
+Run **Export to website** in an open tree, or right-click its note in the file list and choose it there.
+The tree becomes one `.html` file, which is saved as a board is and holds everything that it needs.
+Open it in any browser, or put it on any web host, there best under the name `index.html`; export again after a change and replace the file.
+
+- The page shows the drawing with everything in its place, and in dark colors where the device of the reader is set to them.
+- Readers drag to move it, scroll or use two fingers as in the plugin, and click an entity to see its state, notes and links.
+  The number on an arrow of an Evaporating Cloud shows the assumptions behind it, the sign on a loop reads the loop aloud, and a pencil shows notes.
+- The address of an opened entity ends in its number, such as `index.html#5`, so it can be sent to others.
+- These are not in the file at all: owners, who set a state and why, due dates, reservations, questions, lines that the plugin does not understand, the system definition and the archive.
+  Of an archived entity that is still a cause, only the number is shown.
+- Everything else can be read by anyone who has the file, also the wording of notes and of links to other notes; such links lead nowhere.
+  **Violated by** is left out, because it is written in the other tree.
 
 ### Show a tree
 

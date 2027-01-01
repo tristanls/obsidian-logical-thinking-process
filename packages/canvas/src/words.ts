@@ -44,6 +44,11 @@ export function nameOfState(kind: TreeKind, role: Entity['role'], value: State['
 /** What stands on the arrow that closes a loop. */
 export const LOOP_SIGNS: Record<Loop['kind'], string> = { positive: '↻ +', negative: '↻ −' };
 
+export const LOOP_NAMES: Record<Loop['kind'], string> = { positive: 'Positive loop', negative: 'Negative loop' };
+
+/** What an entity says, or its number as long as it says nothing. */
+export const saying = ({ number, text }: Pick<Entity, 'number' | 'text'>) => (text === '' ? number : text.replace(/[.\s]+$/, ''));
+
 /** What stands above and beneath an entity. */
 export interface Terms {
   above: string;

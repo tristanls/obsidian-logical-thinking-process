@@ -30,7 +30,7 @@ import type { Command, Direction, Tool } from './keys.ts';
 import type { Target } from './link.ts';
 import { LineView } from './line.tsx';
 import type { LineEdge } from './line.tsx';
-import { LOOP_NAMES, Reading } from './loop.tsx';
+import { Reading } from './loop.tsx';
 import { Questions, ShownContext, useLeft } from './lists.tsx';
 import type { Others, Shown } from './lists.tsx';
 import { dropWith, forCanvas, forCurves, forEntities, forGroup, forNotes } from './menu.ts';
@@ -55,7 +55,7 @@ import { stretch } from './stretch.ts';
 import { Styling } from './styling.tsx';
 import { tidy } from './tidy.ts';
 import { today } from './today.ts';
-import { EDITS, REASONS } from './words.ts';
+import { EDITS, LOOP_NAMES, REASONS } from './words.ts';
 import { Zones } from './zones.tsx';
 import { roleOfNew } from './writing.ts';
 

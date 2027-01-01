@@ -1,6 +1,6 @@
 import type { Entity, Id, Tree } from '@ltp/engine';
 import { heightOf, widthOf } from './drawing.ts';
-import type { Heights, Placed, Point } from './drawing.ts';
+import type { Heights, Placed, Point, Shape, Side } from './drawing.ts';
 
 /**
  * The boxes that an obstacle overlaps, by their IDs; it has no arrows, because this says what it belongs to.
@@ -174,6 +174,11 @@ export function edgeOf(sign: Placed, box: Placed, heights: Heights): 'top' | 'bo
   if (sign.y + widthOf(sign) <= box.y + DEEP.back + 1) return 'top';
   if (sign.y >= box.y + heightOf(box, heights) - DEEP.back - 1) return 'bottom';
   return sign.x < box.x ? 'left' : 'right';
+}
+
+/** The edges of a box in front of which an obstacle lies, where its text needs more room. */
+export function coveredEdges(shapes: readonly Shape[], box: Placed, heights: Heights): Set<Side> {
+  return new Set(shapes.flatMap((sign) => ('seat' in sign && sign.seat?.plane === 'front' && sign.seat.on.includes(box.id) ? [edgeOf(sign, box, heights)] : [])));
 }
 
 /** Where an obstacle and a box that it overlaps are held together: at the edge that lies in front. */

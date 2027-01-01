@@ -1,6 +1,7 @@
 import { FileStore } from '@ltp/engine';
 import type { Picture } from './picture.ts';
 import { showTree } from './show.tsx';
+import { rulesIn } from './styles.ts';
 
 /** How many pixels there are for each unit of the drawing, unless the picture would be too large for a browser. */
 const SCALE = 2;
@@ -50,7 +51,7 @@ async function copied(shown: HTMLElement): Promise<Blob> {
   const [left, top] = [(shown.clientWidth - width * a) / 2, (shown.clientHeight - height * a) / 2];
   viewport.style.transform = `translate(${(e - left) / a}px, ${(f - top) / a}px) scale(1)`;
 
-  const styles = [...page.styleSheets].flatMap(rulesOf).filter((rule) => OWN.test(rule)).join('\n');
+  const styles = rulesIn(page).filter((rule) => OWN.test(rule)).join('\n');
   const escaped = styles.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
   const body = `<div xmlns="http://www.w3.org/1999/xhtml"><style>${escaped}</style>${new XMLSerializer().serializeToString(copy)}</div>`;
   const scale = Math.min(SCALE, LARGEST / Math.max(width, height));
@@ -65,13 +66,4 @@ async function copied(shown: HTMLElement): Promise<Blob> {
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.drawImage(image, 0, 0, canvas.width, canvas.height);
   return canvas.convertToBlob({ type: 'image/png' });
-}
-
-/** The rules of a style sheet as text; one from elsewhere does not show them. */
-function rulesOf(sheet: CSSStyleSheet): string[] {
-  try {
-    return [...sheet.cssRules].map(({ cssText }) => cssText);
-  } catch {
-    return [];
-  }
 }

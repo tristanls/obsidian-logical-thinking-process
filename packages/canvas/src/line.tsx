@@ -1,16 +1,16 @@
-import { BaseEdge, EdgeLabelRenderer, Position, getBezierPath } from '@xyflow/react';
+import { BaseEdge, EdgeLabelRenderer } from '@xyflow/react';
 import type { Edge, EdgeProps } from '@xyflow/react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import type { Actions } from './actions.ts';
-import { rounded } from './detour.ts';
 import type { Line, Point } from './drawing.ts';
 import { LoopSign } from './loop.tsx';
 import { Notes, notesOf } from './notes.tsx';
 import type { Remark } from './notes.tsx';
 import { toneClass } from './shapes.tsx';
-import { headPath, reversed, scrawl } from './sketch.ts';
+import { headPath, scrawl } from './sketch.ts';
 import type { Tone } from './telling.ts';
+import { headsOf, pathUp, sizeOfHead, wayOf } from './way.ts';
 
 export type LineEdge = Edge<{
   line: Line;
@@ -20,25 +20,11 @@ export type LineEdge = Edge<{
   actions: Actions;
 }, 'line'>;
 
-const POSITIONS = { top: Position.Top, right: Position.Right, bottom: Position.Bottom, left: Position.Left };
-
 /** Draws a line between the points computed for it, wherever the handles of its shapes are. */
 export function LineView({ data, selected }: EdgeProps<LineEdge>) {
   const { line, tone, past, actions } = data!;
-  const { kind, of, start, end, turn = { from: start.y, to: end.y }, sides, assumed, back } = line;
-  const [path, x, y] = getBezierPath({
-    sourceX: start.x,
-    sourceY: turn.from,
-    targetX: end.x,
-    targetY: turn.to,
-    ...(sides !== undefined ? { sourcePosition: POSITIONS[sides.start], targetPosition: POSITIONS[sides.end] } : kind === 'conflict'
-      ? start.x < end.x
-        ? { sourcePosition: Position.Right, targetPosition: Position.Left }
-        : { sourcePosition: Position.Left, targetPosition: Position.Right }
-      : { sourcePosition: Position.Top, targetPosition: Position.Bottom }),
-  });
-  // An arrowhead takes its direction from the last piece of the path, which must therefore have a length.
-  const whole = back !== undefined ? rounded(back.points) : kind === 'breaks' ? `M${start.x},${start.y} L${end.x},${end.y}` : `${turn.from === start.y ? path : `M${start.x},${start.y} L${path.slice(1)}`}${turn.to === end.y ? '' : ` L${end.x},${end.y}`}`;
+  const { kind, of, start, end, assumed, back } = line;
+  const { path: whole, middle: { x, y } } = wayOf(line);
   if (kind === 'joint') {
     return (
       <>
@@ -94,7 +80,7 @@ function LineNotes({ notes, transform, actions, children }: { notes: readonly Re
 /** The arrows that pass the mark of a group, from there to the effect or the mark of the group around it; they are selected and moved as one. */
 function Strands({ line: { kind, id, of, strands }, tones, selected, actions }: { line: Line; tones: readonly (Tone | undefined)[] | undefined; selected: boolean; actions: Actions }) {
   return strands!.map(({ start, end, isBack = false }, i) => {
-    const [path] = getBezierPath({ sourceX: start.x, sourceY: start.y, targetX: end.x, targetY: end.y, sourcePosition: Position.Top, targetPosition: Position.Bottom });
+    const path = pathUp({ start, end });
     const classes = `ltp-line ltp-${kind} ${isBack ? 'ltp-back' : ''} ${selected ? 'ltp-selected' : ''} ${toneClass(tones && (tones[i] ?? 'same'))}`;
     return (
       <g key={i}>
@@ -109,15 +95,6 @@ function Strands({ line: { kind, id, of, strands }, tones, selected, actions }: 
 /** Moves an end of an arrow. */
 function Grip({ cause, end, at, fixed, actions }: { cause: string; end: 'cause' | 'effect'; at: Point; fixed: Point; actions: Actions }) {
   return <circle className="ltp-grip nopan" cx={at.x} cy={at.y} r={7} onPointerDown={(event) => actions.hold(event, { kind: 'end', cause, end, fixed })} />;
-}
-
-const sizeOfHead = (isBack: boolean) => (isBack ? 13 : 9);
-
-/** The arrowheads of a line; one that only leads to the mark of a group has none, and a conflict has two. */
-function headsOf({ kind, back }: Line, path: string): string {
-  if (kind === 'member') return '';
-  const size = sizeOfHead(back !== undefined);
-  return [headPath(path, size), ...(kind === 'conflict' ? [headPath(reversed(path), size)] : [])].join(' ');
 }
 
 /** How many assumptions stand behind a line; a click shows them. */
