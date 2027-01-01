@@ -38,9 +38,11 @@ import type { Choice } from './menu.ts';
 import { Dropping, Naming, Opening, Outcome, Reserving, Search, Tools } from './panels.tsx';
 import { findCause, isCurve, partsOf } from './parts.ts';
 import type { Part } from './parts.ts';
+import { copy, paste } from './paste.ts';
+import type { Clip, Home } from './paste.ts';
 import { tonesPast, wordsBetween } from './picture.ts';
 import type { Marks } from './picture.ts';
-import { frtsFor, violatedBy } from './relate.ts';
+import { frtsFor, namedElsewhere } from './relate.ts';
 import type { Kinship } from './relate.ts';
 import { Relating } from './relating.tsx';
 import { restore } from './restore.ts';
@@ -53,8 +55,10 @@ import { CurveView, EntityView, MarkView, NoteView, OutlineView, StubView } from
 import type { ShapeNode } from './shapes.tsx';
 import { stretch } from './stretch.ts';
 import { Styling } from './styling.tsx';
+import type { Linkable } from './suggest.ts';
 import { tidy } from './tidy.ts';
 import { today } from './today.ts';
+import { vicinity } from './vicinity.ts';
 import { EDITS, LOOP_NAMES, REASONS } from './words.ts';
 import { Zones } from './zones.tsx';
 import { roleOfNew } from './writing.ts';
@@ -72,10 +76,14 @@ export interface TreeProps {
   onOpenTree?: ((file: string) => void) | undefined;
   /** Opens what a link in the tree leads to. */
   onOpen: (target: Target) => void;
+  /** The notes that a link can lead to, which are suggested while one is typed. */
+  listNotes?: (() => readonly Linkable[]) | undefined;
   /** Tells the author what has no place in the drawing, such as an edit that was lost. */
   onTell: (text: string) => void;
   /** Shows a menu where the author clicked; items of one section belong together. */
   onMenu: (items: MenuItem[], event: MouseEvent) => void;
+  /** The note of the tree among others; without it, nothing can be taken from one tree to another. */
+  home?: Home | undefined;
   /** Reads the other trees anew, for the questions that depend on them. */
   loadOthers?: (() => Promise<Others>) | undefined;
   /** Shows the tree without a way to change it. */
@@ -119,6 +127,8 @@ const CLOSE = 12;
 /** The ID of an area whose name is being typed before the tree has it. */
 const NEW_AREA = 'new area';
 const TOLD = 5000;
+/** What was copied last, for every tree on any page. */
+let clip: Clip | undefined;
 /** Shows about three boxes side by side on a phone, so that an entity is seen among its neighbors. */
 const PICKING_ZOOM = 0.4;
 const LEAST_ZOOM = 0.02;
@@ -150,7 +160,7 @@ function planeOf(shape: Shape): number {
 }
 
 /** Shows a tree and changes it by running edits in its store; selection, typing and dragging are held here. */
-export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, onMenu, loadOthers, isMac, isStill = false, isReadOnly = isStill, marks, picking, controls }: TreeProps & { id: string; picking?: Picking; controls: Controls }) {
+export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, listNotes, onTell, onMenu, home, loadOthers, isMac, isStill = false, isReadOnly = isStill, marks, picking, controls }: TreeProps & { id: string; picking?: Picking; controls: Controls }) {
   const subscribe = useCallback((changed: () => void) => store.subscribe(changed), [store]);
   const tree = useSyncExternalStore(subscribe, () => store.tree);
   const confirmed = useSyncExternalStore(subscribe, () => store.confirmed);
@@ -171,7 +181,7 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
   const stroked = useRef<Stroke>(undefined);
   /** A curve with a point that is being dragged. */
   const [bent, setBent] = useState<Curve>();
-  const [told, setTold] = useState<{ text: string; at: Point }>();
+  const [told, setTold] = useState<{ text: string; at: Point; isNews: boolean }>();
   const [archiving, setArchiving] = useState<readonly Entity[]>([]);
   const [dropping, setDropping] = useState<readonly Entity[]>([]);
   const [asked, setAsked] = useState<Asked>();
@@ -231,11 +241,11 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
     return planned && { planned, on: on!.id };
   }, [dragged, drawing, tree, heights]);
 
-  /** Says something beside the pointer for a while. */
-  const tell = (text: string) => {
+  /** Says something beside the pointer for a while: why something cannot be done, or only what came of it. */
+  const tell = (text: string, isNews = false) => {
     const { left, top, width } = container.current!.getBoundingClientRect();
     const at = pointer.current ?? { x: left + width / 2, y: top + 40 };
-    setTold({ text, at: { x: at.x - left, y: at.y - top } });
+    setTold({ text, at: { x: at.x - left, y: at.y - top }, isNews });
   };
   useEffect(() => {
     if (told === undefined) return undefined;
@@ -396,6 +406,26 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
     if (run({ name: 'moveTo', args: { moves: [], places: [...first, ...second] } })) setSelection(new Set(second.map(({ id }) => id)));
     return true;
   };
+  const copyParts = (parts: readonly Part[], isWhole = false) => {
+    const copied = copy(tree, drawing, heights, parts, home!.path, isWhole);
+    if ('refused' in copied) return tell(copied.refused);
+    clip = copied;
+    const { size } = copied.entities;
+    tell(`${size === 1 ? 'One entity is' : `${size} entities are`} copied. ${isMac ? 'Cmd' : 'Ctrl'}+V in another CRT or FRT pastes ${size === 1 ? 'it' : 'them'} there.`, true);
+  };
+  const pasteAt = (at: Point) => {
+    if (clip === undefined) return tell('Nothing is copied yet. Select entities in another CRT or FRT and copy them first.');
+    const pasted = paste(tree, drawing, heights, clip, home!, at, newId);
+    if ('refused' in pasted) {
+      const { present = [] } = pasted;
+      if (present.length > 0) setSelection(new Set(drawing.shapes.filter((shape) => 'of' in shape && present.includes(shape.of)).map(({ id }) => id)));
+      return tell(pasted.refused);
+    }
+    if (!run(pasted.edit)) return;
+    setSelection(new Set(pasted.places));
+    showWhole(pasted.around);
+    if (pasted.told !== undefined) tell(pasted.told, true);
+  };
   const reverse = (word: 'undo' | 'redo') => {
     const done = store[word]();
     if (done === undefined) tell(`There is nothing to ${word}.`);
@@ -475,7 +505,7 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
     if (!isOpen) keepDetails();
     setIsDefining(isOpen && tree.kind === 'goal');
   };
-  // The UDEs that violate a goal are shown on it, and only other trees know them.
+  // What violates or satisfies a goal is shown on it, and only other trees know that.
   const isGoalTree = tree.kind === 'goal';
   useEffect(() => {
     if (isGoalTree) void readOthers();
@@ -747,6 +777,14 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
         return tree.kind === 'goal';
       case 'appear again':
         return appearAgain(parts);
+      case 'copy':
+        if (home === undefined || parts.length === 0) return false;
+        copyParts(parts);
+        return true;
+      case 'paste':
+        if (home === undefined) return false;
+        pasteAt(pointed());
+        return true;
       case 'join with AND':
         carryOut(joinWithAnd(tree, parts, newId));
         return true;
@@ -794,6 +832,8 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
     if (target?.closest?.('.ltp-picker') && !event.ctrlKey && !event.metaKey) return false;
     if (target?.closest?.('button') && (event.key === 'Enter' || event.key === ' ')) return false;
     const command = commandOf(event, isMac);
+    // A text that is marked on the page is what is meant then.
+    if (command?.kind === 'copy' && container.current!.ownerDocument.getSelection()?.isCollapsed === false) return false;
     if (command === undefined || (isReadOnly && !VIEWING.includes(command.kind)) || (marks && LISTING.includes(command.kind))) return false;
     return carry(command);
   };
@@ -849,13 +889,18 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
   const bendable = !isEditable || typing !== undefined || besides.length > 0 || dragged.size > 0 ? undefined : shownTree.curves.find(({ id }) => id === chosen);
   const target = arrow?.over;
   const others = useMemo(() => left.others?.(tree), [left.others, tree]);
-  const violating = useMemo(() => (others === undefined || !isGoalTree ? undefined : violatedBy(tree, others)), [others, tree, isGoalTree]);
+  const namedBy = useMemo(() => (others === undefined || !isGoalTree ? undefined : namedElsewhere(tree, others)), [others, tree, isGoalTree]);
   const composed = useMemo(() => {
     const { shapes, lines } = marks ? draw(confirmed, new Map()) : { shapes: [], lines: [] };
     return new Set([...shapes.map((shape) => ('of' in shape ? shape.of : shape.id)), ...lines.map(({ of }) => of.id)]);
   }, [marks, confirmed]);
   /** What is selected, and its arrows, must not leave its plane: in a Prerequisite Tree it has a meaning, and in a cloud the arrows would cross out the numbers on them. */
   const keepsPlanes = tree.kind === 'prt' || tree.kind === 'ec';
+  /** Only these trees grow so large that what is around a box gets lost; a picture of what changed fades what is the same instead. */
+  const near = useMemo(
+    () => ((tree.kind === 'crt' || tree.kind === 'frt') && !isReadOnly && !marks ? vicinity(drawing, tree.notes, selection) : undefined),
+    [tree, drawing, selection, isReadOnly, marks],
+  );
   const nodes = useKept(useMemo(() => {
     const entities = new Map(tree.entities.map((entity) => [entity.id, entity]));
     const notes = new Map(tree.notes.map((note) => [note.id, note]));
@@ -869,7 +914,7 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
       const entity = entities.get(of);
       return {
         shape, kind: tree.kind, entity, note: notes.get(of), actions,
-        violatedBy: entity && violating?.get(entity.number),
+        named: entity && namedBy?.get(entity.number),
         state: entity && stateOf(tree, entity),
         isProvisional: entity !== undefined && !shown.known.has(of),
         typing: typing !== undefined && 'shape' in typing && typing.shape === shape.id ? typing.text : undefined,
@@ -878,6 +923,7 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
         isSource: !isReadOnly && tool !== 'pan',
         change: marks && marks.entities.get(of),
         word: marks?.groups.get(shape.id),
+        isFaded: near?.ids.has(shape.id) === false,
         tone: marks && (marks.entities.get(of)?.tone ?? toneIn(marks, composed, of === '' ? shape.id : of)),
       };
     };
@@ -898,7 +944,7 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
         zIndex: keepsPlanes && reading.has(shape.id) ? RAISED : dragged.has(shape.id) && ('side' in shape || (drawing.isSideways && 'of' in shape)) ? HELD : planeOf(shape),
       };
     });
-  }, [tree, shown.known, violating, drawing, dragged, heights, sizes, selection, typing, target, landed, tool, isEditable, isReadOnly, marks, composed, actions, keepsPlanes, reading]));
+  }, [tree, shown.known, namedBy, drawing, dragged, heights, sizes, selection, typing, target, landed, tool, isEditable, isReadOnly, marks, composed, near, actions, keepsPlanes, reading]));
   const edges = useKept(useMemo(
     () =>
       drawing.lines.map((line): LineEdge => ({
@@ -906,11 +952,11 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
         type: 'line',
         source: line.from,
         target: line.to,
-        data: { line, actions, ...(marks && { tone: toneIn(marks, composed, line.of.id), past: tonesPast(line, drawing.lines, marks) }) },
+        data: { line, actions, isFaded: near?.ids.has(line.id) === false, kept: near?.strands.get(line.id), ...(marks && { tone: toneIn(marks, composed, line.of.id), past: tonesPast(line, drawing.lines, marks) }) },
         selected: selection.has(line.id),
         ...(line.kind === 'joint' && { zIndex: JOINTS }),
       })),
-    [drawing, selection, marks, composed, actions],
+    [drawing, selection, marks, composed, near, actions],
   ));
 
   /** A box drawn on the canvas selects entities and notes, not all the lines and marks that it crosses. */
@@ -1017,6 +1063,8 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
     if ('edit' in does) run(does.edit);
     else if ('create' in does) createAt(at, does.create);
     else if ('tidy' in does) tidyBeneath(shape!);
+    else if ('copy' in does) copyParts(partsOf(drawing, selection), does.copy === 'whole');
+    else if ('paste' in does) pasteAt(flow.current!.screenToFlowPosition(at));
     else if ('details' in does) setDetails(true);
     else if ('color' in does) setColoring(does.color);
     else if ('name' in does) editText({ kind: 'area', id: does.name, shape: does.name });
@@ -1052,7 +1100,7 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
     event.preventDefault();
     // What was being typed may change what the menu says.
     finish();
-    let choices = forCanvas(store.tree);
+    let choices = forCanvas(store.tree, clip !== undefined && home !== undefined && clip.path !== home.path);
     if (part?.kind === 'mark') {
       setSelection(new Set([part.id]));
       choices = forGroup(store.tree, part.id);
@@ -1066,7 +1114,7 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
       const chosen = new Set((isSelected ? partsOf(drawing, selection) : [part]).map(({ id }) => id));
       const entities = store.tree.entities.filter(({ id }) => chosen.has(id));
       const notes = store.tree.notes.filter(({ id }) => chosen.has(id));
-      choices = [...forNotes(notes, entities), ...(part.kind === 'entity' ? forEntities(store.tree, entities, today()) : [])];
+      choices = [...forNotes(notes, entities), ...(part.kind === 'entity' ? forEntities(store.tree, entities, today()) : [])].filter(({ section }) => section !== 'copy' || home !== undefined);
     }
     if (choices.length === 0) return;
     onMenu(choices.map((choice) => ({ ...choice, choose: () => choose(choice, at, part && 'shape' in part ? part.shape : undefined) })), event.nativeEvent);
@@ -1256,6 +1304,7 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
                       entity={only}
                       others={left.others}
                       unkept={unkept}
+                      listNotes={listNotes}
                       onRun={run}
                       onRelate={(as) => {
                         setArchiving([]);
@@ -1302,7 +1351,11 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
                 <button type="button" aria-label="Close archive" onClick={() => setIsRecalling(false)}>✕</button>
               </header>
               <ShownContext value={shown}>
-                <Archive onRestore={isReadOnly ? undefined : bringBack} onFollow={onFollow} />
+                <Archive
+                  onRestore={isReadOnly ? undefined : bringBack}
+                  onDelete={isReadOnly ? undefined : ({ id }) => run({ name: 'deleteEntities', args: { entities: [id] } })}
+                  onFollow={onFollow}
+                />
               </ShownContext>
             </div>
           )}
@@ -1345,6 +1398,10 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
               const isDone = archiving.map(({ id }) => run({ name: 'archiveEntity', args: { entity: id, ...(outcome && { state: { ...outcome, date: today() } }) } }));
               // The effects were chosen on the understanding that all of these are dropped.
               if (effects.length > 0 && isDone.every(Boolean)) run(dropWith(effects, outcome?.reason ?? '', today()));
+            }}
+            onDelete={() => {
+              setArchiving([]);
+              run({ name: 'deleteEntities', args: { entities: archiving.map(({ id }) => id) } });
             }}
             onClose={() => setArchiving([])}
           />
@@ -1410,7 +1467,7 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, onTell, on
           )}
         </Panel>
       )}
-      {told && !arrow && <div className="ltp-told" role="status" style={{ left: told.at.x, top: told.at.y }}>{told.text}</div>}
+      {told && !arrow && <div className={`ltp-told ${told.isNews ? 'ltp-news' : ''}`} role="status" style={{ left: told.at.x, top: told.at.y }}>{told.text}</div>}
     </ReactFlow>
   );
   // React Flow always takes the whole size of what it stands in.

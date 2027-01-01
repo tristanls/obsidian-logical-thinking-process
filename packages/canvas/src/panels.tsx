@@ -4,7 +4,7 @@ import type { Entity, Id, Impact, State, Tree, TreeKind } from '@ltp/engine';
 import { affectedBy, decide } from './affected.ts';
 import type { Affected, Decisions } from './affected.ts';
 import type { Tool } from './keys.ts';
-import { resultsIn, termsOf } from './words.ts';
+import { FOR_GOOD, resultsIn, termsOf } from './words.ts';
 
 const toolsIn = (kind: TreeKind): { tool: Tool; name: string; sign: string }[] => [
   { tool: 'select', name: 'Select (V)', sign: '⬚' },
@@ -264,11 +264,13 @@ const OUTCOMES_OF_OBSTACLE: typeof OUTCOMES = [
 ];
 
 /** Asks what became of the entities that go to the archive, and if they were dropped, which of their effects are dropped with them. */
-export function Outcome({ tree, entities, onArchive, onClose }: {
+export function Outcome({ tree, entities, onArchive, onDelete, onClose }: {
   tree: Tree;
   entities: readonly Entity[];
   /** Without a state, each entity keeps the one it has. */
   onArchive: (state: Pick<State, 'value' | 'reason'> | undefined, dropped: Entity[]) => void;
+  /** For entities that were a mistake, of which nothing is to be kept. */
+  onDelete: () => void;
   onClose: () => void;
 }) {
   const field = useRef<HTMLSelectElement>(null);
@@ -305,6 +307,7 @@ export function Outcome({ tree, entities, onArchive, onClose }: {
       )}
       {value === 'dropped' && <Effects tree={tree} affected={affected} onDecide={onDecide} />}
       <span className="ltp-buttons">
+        <button type="button" className="ltp-for-good" title={FOR_GOOD} onClick={onDelete}>Delete for good</button>
         <button type="submit">Archive</button>
         <button type="button" onClick={onClose}>Cancel</button>
       </span>

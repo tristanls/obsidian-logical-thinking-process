@@ -2,7 +2,7 @@ import { Handle, Position } from '@xyflow/react';
 import type { Node, NodeProps } from '@xyflow/react';
 import { useMemo } from 'react';
 import type { CSSProperties } from 'react';
-import type { Elsewhere, Entity, Fill, FreeNote, Look, State, TreeKind } from '@ltp/engine';
+import type { Entity, Fill, FreeNote, Look, State, TreeKind } from '@ltp/engine';
 import type { Actions } from './actions.ts';
 import { HEIGHT, widthOf } from './drawing.ts';
 import type { Shape } from './drawing.ts';
@@ -13,6 +13,7 @@ import { Notes, notesOf } from './notes.tsx';
 import { curvePath } from './curve.ts';
 import { colorStyle } from './picker.tsx';
 import type { Marks } from './picture.ts';
+import type { Named } from './relate.ts';
 import { barsPath, boxPath, hatch, ovalPath, radiusOf, scrawl, signPath, strokesOf } from './sketch.ts';
 import type { Tone } from './telling.ts';
 
@@ -21,8 +22,8 @@ export type ShapeNode = Node<
     shape: Shape;
     /** The kind of the tree. */
     kind: TreeKind;
-    /** The UDEs in other trees that violate the entity. */
-    violatedBy: readonly Elsewhere[] | undefined;
+    /** What other trees say of the entity. */
+    named: readonly Named[] | undefined;
     /** The entity or free note of which the shape is an appearance. */
     entity: Entity | undefined;
     note: FreeNote | undefined;
@@ -40,6 +41,8 @@ export type ShapeNode = Node<
     /** Only in a picture of what changed: what to say of the entity, and how the shape is colored. */
     change?: ReturnType<Marks['entities']['get']>;
     tone?: Tone | 'same' | undefined;
+    /** Something is selected that it is not connected to. */
+    isFaded: boolean;
     /** What is said of a group there. */
     word?: string | undefined;
     actions: Actions;
@@ -64,12 +67,15 @@ const MORE = scrawl('M6 34 L6 3 M1.5 9 L6 2 L10.5 9', 'more', true);
 /** The class that colors a part of a picture of what changed. */
 export const toneClass = (tone: Tone | 'same' | undefined) => (tone === undefined ? '' : `ltp-tone-${tone}`);
 
+/** The class of what is not connected to anything selected. */
+export const fadedClass = (isFaded: boolean) => (isFaded ? 'ltp-faded' : '');
+
 const SIDES = ['top', 'right', 'bottom', 'left'];
 
-export function EntityView({ selected, height = HEIGHT, data: { shape, kind, entity, violatedBy, state: value, isProvisional, typing, isTarget, covered, isSource, change, tone, actions } }: Props) {
+export function EntityView({ selected, height = HEIGHT, data: { shape, kind, entity, named, state: value, isProvisional, typing, isTarget, covered, isSource, change, tone, isFaded, actions } }: Props) {
   if (entity === undefined) return null;
   const { id, number, text } = entity;
-  const marks = `${selected ? 'ltp-selected' : ''} ${isTarget ? 'ltp-target' : ''} ${covered} ${toneClass(tone)}`;
+  const marks = `${selected ? 'ltp-selected' : ''} ${isTarget ? 'ltp-target' : ''} ${covered} ${toneClass(tone)} ${fadedClass(isFaded)}`;
   const fixed = kind === 'ec' ? { x: shape.x, y: shape.y + height / 2 } : { x: shape.x + widthOf(shape) / 2, y: shape.y };
   return (
     <div className={`${classesOf(kind, entity, value)} ${marks}`}>
@@ -77,7 +83,7 @@ export function EntityView({ selected, height = HEIGHT, data: { shape, kind, ent
       <NumberOf entity={entity} isProvisional={isProvisional} />
       {change?.was !== undefined && <div className="ltp-was">{change.was}</div>}
       {typing === undefined ? <div className="ltp-text">{text}</div> : <Editor text={typing} label={`Text of ${number}`} actions={actions} />}
-      <Said kind={kind} entity={entity} violatedBy={violatedBy} onFollow={actions.follow} />
+      <Said kind={kind} entity={entity} named={named} onFollow={actions.follow} />
       {isSource && SIDES.map((side) => (
         <div key={side} className={`ltp-edge ltp-edge-${side} nodrag nopan`} onPointerDown={(event) => actions.hold(event, { kind: 'new', from: id, fixed })} />
       ))}
@@ -91,19 +97,19 @@ export function EntityView({ selected, height = HEIGHT, data: { shape, kind, ent
   );
 }
 
-export function NoteView({ selected, data: { note, typing, actions } }: Props) {
+export function NoteView({ selected, data: { note, typing, isFaded, actions } }: Props) {
   return (
-    <div className={`ltp-note ${selected ? 'ltp-selected' : ''}`}>
+    <div className={`ltp-note ${selected ? 'ltp-selected' : ''} ${fadedClass(isFaded)}`}>
       {typing === undefined ? note?.text : <Editor text={typing} label="Note" actions={actions} />}
     </div>
   );
 }
 
-export function MarkView({ selected, data: { shape, isTarget, tone, word, actions } }: Props) {
+export function MarkView({ selected, data: { shape, isTarget, tone, isFaded, word, actions } }: Props) {
   if (shape.kind !== 'mark') return null;
   const isAll = shape.group.kind === 'all of';
   return (
-    <div role="group" aria-label={isAll ? 'AND' : 'MAG'} className={`ltp-mark ${isAll ? 'ltp-all' : 'ltp-partly'} ${selected ? 'ltp-selected' : ''} ${isTarget ? 'ltp-target' : ''} ${toneClass(tone)}`}>
+    <div role="group" aria-label={isAll ? 'AND' : 'MAG'} className={`ltp-mark ${isAll ? 'ltp-all' : 'ltp-partly'} ${selected ? 'ltp-selected' : ''} ${isTarget ? 'ltp-target' : ''} ${toneClass(tone)} ${fadedClass(isFaded)}`}>
       <Frame path={(isAll ? ovalPath : barsPath)(shape.width, shape.height)} of={shape.id} />
       {!isAll && 'MAG'}
       <Notes notes={notesOf(shape.group)} actions={actions} onOpened={(isOpen) => actions.opened(shape.id, isOpen)} />
@@ -113,11 +119,11 @@ export function MarkView({ selected, data: { shape, isTarget, tone, word, action
   );
 }
 
-export function StubView({ selected, data: { shape, kind, isTarget, tone, actions } }: Props) {
+export function StubView({ selected, data: { shape, kind, isTarget, tone, isFaded, actions } }: Props) {
   if (shape.kind !== 'stub') return null;
   return (
     <div
-      className={`ltp-mark ltp-stub ${selected ? 'ltp-selected' : ''} ${isTarget ? 'ltp-target' : ''} ${toneClass(tone)}`}
+      className={`ltp-mark ltp-stub ${selected ? 'ltp-selected' : ''} ${isTarget ? 'ltp-target' : ''} ${toneClass(tone)} ${fadedClass(isFaded)}`}
       title={shape.number === undefined ? 'Causes not yet considered' : 'An archived entity'}
     >
       <Frame path={boxPath(shape.width, shape.height, radiusOf(kind, 6))} of={shape.id} isBroken />
@@ -129,13 +135,13 @@ export function StubView({ selected, data: { shape, kind, isTarget, tone, action
 }
 
 /** Only the line and the name of a curve respond to the pointer, so that the canvas inside an area stays the canvas. */
-export function CurveView({ selected, data: { shape, typing, actions } }: Props) {
+export function CurveView({ selected, data: { shape, typing, isFaded, actions } }: Props) {
   if (shape.kind !== 'area' && shape.kind !== 'boundary') return null;
   const { id, curve: { points, stroke, width, style, opacity }, kind, x, y } = shape;
   const path = curvePath(points, kind === 'area', { x, y });
   const area = shape.kind === 'area' ? shape : undefined;
   return (
-    <div className={`ltp-curve ltp-${kind} ${selected ? 'ltp-selected' : ''}`} style={colorStyle(area?.curve.color ?? 'transparent', stroke)}>
+    <div className={`ltp-curve ltp-${kind} ${selected ? 'ltp-selected' : ''} ${fadedClass(isFaded)}`} style={colorStyle(area?.curve.color ?? 'transparent', stroke)}>
       <Strokes path={path} of={id} fill={area === undefined || area.curve.color === 'transparent' ? undefined : area.curve.fill} width={width} style={style} opacity={opacity} />
       {area !== undefined && (area.curve.name !== '' || typing !== undefined) && (
         <div className={`ltp-area-name ${typing === undefined ? '' : 'ltp-typed'} nodrag nopan`} onPointerDown={(event) => typing === undefined && actions.holdName(event, id)} style={{ left: area.name.x + area.name.width / 2 - x, top: area.name.y - y, minWidth: area.name.width }}>
@@ -164,7 +170,7 @@ function Strokes({ path, of, fill, width, style, opacity }: { path: string; of: 
   );
 }
 
-export function OutlineView({ data: { shape } }: Props) {
+export function OutlineView({ data: { shape, isFaded } }: Props) {
   if (shape.kind !== 'outline') return null;
-  return <div className="ltp-outline"><Frame path={boxPath(shape.width, shape.height, 16)} of={shape.id} isBroken /></div>;
+  return <div className={`ltp-outline ${fadedClass(isFaded)}`}><Frame path={boxPath(shape.width, shape.height, 16)} of={shape.id} isBroken /></div>;
 }

@@ -135,7 +135,12 @@ export const QUESTIONS: Record<Question['kind'], string> = {
   'breaks nothing': 'Injection that breaks no assumption',
   violation: 'Violation that does not join a UDE to a Goal Tree',
   'violates nothing': 'UDE that violates nothing in a Goal Tree',
+  satisfaction: '“Satisfies” that does not join a DE to a Goal Tree',
+  'satisfies nothing': 'DE that satisfies nothing in a Goal Tree',
 };
+
+/** What the button "Delete for good" does. */
+export const FOR_GOOD = 'For a mistake: nothing of it is kept, and its notes and arrows go too';
 
 /** What each edit does, in words that follow "Could not undo" or "Lost". */
 export const EDITS: Record<EditName, string> = {
@@ -170,6 +175,7 @@ export const EDITS: Record<EditName, string> = {
   archiveEntity: 'the archiving of an entity',
   restoreEntity: 'the return of an entity from the archive',
   discardEntity: 'the removal of an empty entity',
+  deleteEntities: 'a deletion for good',
   addCause: 'a new cause',
   addUnknown: 'a new ?',
   addJointCause: 'a cause joined with AND',
@@ -187,6 +193,7 @@ export const EDITS: Record<EditName, string> = {
   removeAbout: 'an entity taken from a note',
   addAbouts: 'entities added to a note',
   removeAbouts: 'entities taken from a note',
+  pasteEntities: 'a paste',
   place: 'a second appearance',
   moveTo: 'a move',
   rewire: 'the move of an obstacle',

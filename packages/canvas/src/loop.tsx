@@ -9,11 +9,11 @@ import type { Round } from './round.ts';
 import { LOOP_NAMES, LOOP_SIGNS, saying } from './words.ts';
 
 /** Stands on the arrow that leads back in a loop: a click reads the loop aloud, and the wording of the author stands beneath the kind of loop. */
-export function LoopSign({ cause: { id, notes, unread }, loop, at, selected, actions }: { cause: Citation; loop: Loop['kind']; at: Point; selected: boolean; actions: Actions }) {
+export function LoopSign({ cause: { id, notes, unread }, loop, at, selected, isFaded, actions }: { cause: Citation; loop: Loop['kind']; at: Point; selected: boolean; isFaded: boolean; actions: Actions }) {
   const [wording, ...others] = notes;
   const says = `${LOOP_NAMES[loop]}: read it aloud`;
   return (
-    <div className={`ltp-loop-sign ${selected ? 'ltp-selected' : ''} nopan nodrag`} style={{ transform: `translate(-50%, -50%) translate(${at.x}px, ${at.y}px)`, ...(wording && { width: SIGN.worded }) }}>
+    <div className={`ltp-loop-sign ${selected ? 'ltp-selected' : ''} ${isFaded ? 'ltp-faded' : ''} nopan nodrag`} style={{ transform: `translate(-50%, -50%) translate(${at.x}px, ${at.y}px)`, ...(wording && { width: SIGN.worded }) }}>
       <button type="button" title={says} aria-label={says} onClick={() => actions.read(id)}>{LOOP_SIGNS[loop]}</button>
       {wording !== undefined && (
         <div className="ltp-says" style={{ WebkitLineClamp: SIGN.lines, lineHeight: `${SIGN.line}px` }} title={wording.text} onDoubleClick={({ currentTarget }) => actions.editNote(wording.id, wording.text, currentTarget)}>{wording.text}</div>

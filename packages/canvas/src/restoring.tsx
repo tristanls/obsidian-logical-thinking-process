@@ -5,12 +5,13 @@ import { classesOf, NumberOf, Said } from './entity.tsx';
 import { List, useShown } from './lists.tsx';
 import { archived, effectsOf } from './restore.ts';
 import type { TreeProps } from './tree-canvas.tsx';
-import { termsOf } from './words.ts';
+import { FOR_GOOD, termsOf } from './words.ts';
 
-/** The archived entities with what became of them, and the way back for each. */
-export function Archive({ onRestore, onFollow }: {
-  /** Without it, the archive can only be read. */
+/** The archived entities with what became of them, and for each the way back and the way out. */
+export function Archive({ onRestore, onDelete, onFollow }: {
+  /** Without these two, the archive can only be read. */
   onRestore?: ((entity: Entity) => void) | undefined;
+  onDelete?: ((entity: Entity) => void) | undefined;
   onFollow: TreeProps['onFollow'];
 }) {
   const { tree, onVisit } = useShown();
@@ -40,6 +41,7 @@ export function Archive({ onRestore, onFollow }: {
                     <span key={id}>{i > 0 && ', '}<button type="button" className="ltp-link" title={text} onClick={() => onVisit(id)}>{number}</button></span>
                   ))}
                 </span>
+                {onDelete && <button type="button" aria-label={`Delete ${entity.number} for good`} title={FOR_GOOD} onClick={() => onDelete(entity)}>Delete for good</button>}
                 {onRestore && <button type="button" aria-label={`Restore ${entity.number}`} onClick={() => onRestore(entity)}>Restore</button>}
               </div>
             </div>

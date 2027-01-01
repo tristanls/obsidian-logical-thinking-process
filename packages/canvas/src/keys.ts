@@ -3,7 +3,7 @@ export type Direction = 'up' | 'down' | 'left' | 'right';
 export type Tool = 'select' | 'pan' | 'arrow' | 'line';
 
 export type Command =
-  | { kind: 'edit text' | 'cancel' | 'delete' | 'note' | 'undo' | 'redo' | 'search' | 'questions' | 'details' | 'archive' | 'system' | 'appear again' }
+  | { kind: 'edit text' | 'cancel' | 'delete' | 'note' | 'undo' | 'redo' | 'search' | 'questions' | 'details' | 'archive' | 'system' | 'appear again' | 'copy' | 'paste' }
   | { kind: 'join with AND' | 'join with MAG' | 'separate' | 'show tree' | 'show selection' }
   | { kind: 'connected' | 'follow'; direction: Direction }
   | { kind: 'tool'; tool: Tool };
@@ -32,6 +32,8 @@ const WITH_MOD: Record<string, Command> = {
   z: { kind: 'undo' },
   f: { kind: 'search' },
   d: { kind: 'appear again' },
+  c: { kind: 'copy' },
+  v: { kind: 'paste' },
   g: { kind: 'join with AND' },
 };
 const WITH_MOD_AND_SHIFT: Record<string, Command> = { z: { kind: 'redo' }, g: { kind: 'separate' } };

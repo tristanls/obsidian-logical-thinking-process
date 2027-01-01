@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
 import { isNecessity, stateOf } from '@ltp/engine';
-import type { Cause, Dismissible, Edit, Elsewhere, Entity, Id } from '@ltp/engine';
+import type { Cause, Dismissible, Edit, Entity, Id } from '@ltp/engine';
 import { Assumptions, Breaks } from './assumptions.tsx';
 import { isWayOut, linkWith } from './cloud.ts';
 import type { Unkept } from './details.tsx';
@@ -10,6 +10,7 @@ import { conflictsOf, effectsOf } from './focus.ts';
 import { Neighbor, useShown } from './lists.tsx';
 import { notesOf } from './notes.tsx';
 import { Remarks, Section } from './phone-parts.tsx';
+import type { Named } from './relate.ts';
 import type { TreeProps } from './tree-canvas.tsx';
 import { QUESTIONS, termsOf } from './words.ts';
 import type { Writing } from './writing.ts';
@@ -18,10 +19,10 @@ import type { Writing } from './writing.ts';
 const DOWN = 0.35;
 
 /** One entity with what can be done to it, its effects above and its causes below. */
-export function Focus({ entity, violatedBy, history, unkept, onRun, onInject, onFollow, onWrite, onUnknown, onMenu, onDetails, onAskAgain }: {
+export function Focus({ entity, named, history, unkept, onRun, onInject, onFollow, onWrite, onUnknown, onMenu, onDetails, onAskAgain }: {
   entity: Entity;
-  /** The UDEs in other trees that violate it. */
-  violatedBy: readonly Elsewhere[] | undefined;
+  /** What other trees say of it. */
+  named: readonly Named[] | undefined;
   /** The buttons for undo and redo. */
   history: ReactNode;
   unkept: Unkept;
@@ -63,7 +64,7 @@ export function Focus({ entity, violatedBy, history, unkept, onRun, onInject, on
       <div ref={box} className={`${classesOf(tree.kind, entity, stateOf(tree, entity))} ltp-selected`}>
         <NumberOf entity={entity} isProvisional={!known.has(id)} />
         <div className="ltp-text">{entity.text}</div>
-        <Said kind={tree.kind} entity={entity} violatedBy={violatedBy} onFollow={onFollow} />
+        <Said kind={tree.kind} entity={entity} named={named} onFollow={onFollow} />
         <Remarks remarks={remarks} />
         {dismissed.map((question) => (
           <div key={question} className="ltp-dismissed">

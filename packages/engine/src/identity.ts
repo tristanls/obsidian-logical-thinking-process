@@ -115,6 +115,7 @@ function relabel(tree: Tree, choose: (id: Id, content: string) => Id): Tree {
         sameAs: relations(content, 'same as', entity.sameAs, (to) => `${to.file}#${to.number}`),
         mirrors: relations(content, 'mirrors', entity.mirrors, (to) => `${to.file}#${to.number}`),
         violates: relations(content, 'violates', entity.violates, (to) => `${to.file}#${to.number}`),
+        satisfies: relations(content, 'satisfies', entity.satisfies, (to) => `${to.file}#${to.number}`),
         conflictsWith: within(content, 'conflicts with', entity.conflictsWith).map((conflict, i) => ({
           // The conflict has its new ID already, by which nothing can be found here.
           ...conflict, ...assumptions(`${content}/conflicts with ${target(entity.conflictsWith[i]!.to).content}`, conflict.assumptions),

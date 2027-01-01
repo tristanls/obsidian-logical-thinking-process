@@ -100,7 +100,7 @@ function partOf(kind: TreeKind, entities: readonly Entity[], update: ReadonlySet
       ...(state && { state: { value: state.value, ...(state.date !== undefined && { date: state.date }) } }),
       causes: causes.filter((cause) => isWhole(cause) && (has(cause) || update.has(id))).map(withoutNotes),
       conflictsWith: conflictsWith.filter(({ to }) => shown.has(to)).map((conflict) => ({ ...conflict, notes: [], unread: [] })),
-      sameAs: [], mirrors: [], violates: [], links: [], reservations: [], dismissed: [], notes: [], unread: [],
+      sameAs: [], mirrors: [], violates: [], satisfies: [], links: [], reservations: [], dismissed: [], notes: [], unread: [],
     };
   });
 }

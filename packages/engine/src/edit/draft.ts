@@ -283,8 +283,8 @@ function copy<Value>(value: Value): Value {
 
 /** Every list of relations that an entity or an assumption beneath it has. */
 function relationsWithin(entity: Entity): Relation<unknown>[][] {
-  const { sameAs, mirrors, violates, conflictsWith } = entity;
-  return [sameAs, mirrors, violates, conflictsWith, ...assumptionsOf(entity).map(({ brokenBy }) => brokenBy)];
+  const { sameAs, mirrors, violates, satisfies, conflictsWith } = entity;
+  return [sameAs, mirrors, violates, satisfies, conflictsWith, ...assumptionsOf(entity).map(({ brokenBy }) => brokenBy)];
 }
 
 function ownersWithin(entity: Entity): (Cause | Relation<unknown> | Assumption)[] {

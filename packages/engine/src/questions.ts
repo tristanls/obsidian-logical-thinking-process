@@ -30,6 +30,10 @@ export type Question =
   | { kind: 'violation'; entity: Id; relation: Id }
   /** A UDE that violates nothing in a Goal Tree, once another in the tree does. */
   | { kind: 'violates nothing'; entity: Id }
+  /** The relation does not join a DE in an FRT to an entity in a Goal Tree. */
+  | { kind: 'satisfaction'; entity: Id; relation: Id }
+  /** A DE that satisfies nothing in a Goal Tree, once another in the tree does. */
+  | { kind: 'satisfies nothing'; entity: Id }
   /** Each of the two requires the other, so neither can be met first. */
   | { kind: 'mutual requirements'; entities: [Id, Id] }
   /** The entity requires something that cannot be had. */
@@ -94,6 +98,7 @@ export function questions(tree: Tree, others: OtherTrees = { trees: [], find: ()
   const support = supportByState(tree);
   const mirrored = mirroredNumbers(tree, others);
   const violates = current.some(({ violates }) => violates.length > 0);
+  const satisfies = current.some(({ satisfies }) => satisfies.length > 0);
   const goals = current.filter(({ role, system, draft }) => (role === 'GOAL' || role === 'OBJECTIVE') && system === undefined && !draft);
   const required = new Set(current.flatMap(({ causes }) => citedBy(causes)));
   // An obstacle in the archive was overcome, unless it says that it never had to be.
@@ -156,9 +161,16 @@ export function questions(tree: Tree, others: OtherTrees = { trees: [], find: ()
     for (const { id: relation, to } of entity.violates) {
       const target = others.find(to.file, tree);
       const joins =
-        tree.kind === 'crt' && entity.role === 'UDE' && (target === undefined || (target.kind === 'goal' && numbered(target, to.number).length > 0));
+        tree.kind === 'crt' && entity.role === 'UDE' && (target === undefined || isNeeded(target, to.number));
       if (!joins) found.push({ kind: 'violation', entity: id, relation });
     }
+    for (const { id: relation, to } of entity.satisfies) {
+      const target = others.find(to.file, tree);
+      const joins =
+        tree.kind === 'frt' && entity.role === 'DE' && (target === undefined || isNeeded(target, to.number));
+      if (!joins) found.push({ kind: 'satisfaction', entity: id, relation });
+    }
+    if (tree.kind === 'frt' && entity.role === 'DE' && satisfies && entity.satisfies.length === 0) found.push({ kind: 'satisfies nothing', entity: id });
     if (tree.kind === 'crt' && entity.role === 'UDE') {
       if (violates && entity.violates.length === 0) found.push({ kind: 'violates nothing', entity: id });
       // Before any DE mirrors this tree, its FRT has not been started.
@@ -234,6 +246,11 @@ export function violations(tree: Tree, others: OtherTrees): { number: string; by
   return naming(tree, others, 'crt', 'UDE', ({ violates }) => violates);
 }
 
+/** The DEs in FRTs that satisfy something in this tree, and its number; an archived DE still counts, a dropped one does not. */
+export function satisfactions(tree: Tree, others: OtherTrees): { number: string; by: Entity; in: Tree }[] {
+  return naming(tree, others, 'frt', 'DE', ({ satisfies }) => satisfies);
+}
+
 /** The entities of one role in the other trees of one kind that name an entity in this tree. */
 function naming(
   tree: Tree, { trees, find }: OtherTrees, kind: Tree['kind'], role: Entity['role'], relations: (entity: Entity) => Relation<Elsewhere>[],
@@ -252,4 +269,9 @@ function hasUde(tree: Tree, number: string): boolean {
     tree.kind === 'crt' &&
     [...tree.entities, ...tree.archive].some((entity) => entity.number === number && entity.role === 'UDE')
   );
+}
+
+/** Whether the number names something in a Goal Tree. */
+function isNeeded(tree: Tree, number: string): boolean {
+  return tree.kind === 'goal' && numbered(tree, number).length > 0;
 }

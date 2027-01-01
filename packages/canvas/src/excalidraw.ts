@@ -4,6 +4,7 @@ import { linksOf } from './cloud.ts';
 import { boundsOf } from './curve.ts';
 import { BOX_WIDTH, draw, extent, heightOf, middleOfLine, widthOf } from './drawing.ts';
 import type { Drawing, Heights, Line, Placed, Point, Shape, Side } from './drawing.ts';
+import { relationsOf } from './relate.ts';
 import { coveredEdges } from './seat.ts';
 import { radiusOf, ROUGHNESS, WIDTHS } from './sketch.ts';
 import { controlsOf } from './way.ts';
@@ -268,18 +269,17 @@ export function labelOf({ kind }: Pick<Tree, 'kind'>, { role, number, text }: En
 
 /** What the drawing says in small print beneath the text, except for the owner, who is nobody else's concern; a critical cause has a line of its own, by which the importer knows it. */
 function smallPrint(tree: Tree, entity: Entity): string[] {
-  const { role, state, draft, criticalCause, system, due, reservations, sameAs, mirrors, violates } = entity;
+  const { role, state, draft, criticalCause, system, due, reservations } = entity;
   const isMet = isMarkedMet(tree, entity);
   // An obstacle can be overcome without anyone saying so.
   const value = state?.value ?? (isMet ? 'holds' : undefined);
-  const relations = [...mirrors.map(({ to }) => ['mirrors', to] as const), ...violates.map(({ to }) => ['violates', to] as const), ...sameAs.map(({ to }) => ['same as', to] as const)];
   const others = [
     ...(system === undefined ? [] : [system]),
     ...(value === undefined ? [] : [[isMet && '✓', nameOfState(tree.kind, role, value), state?.date, state?.by && `by ${state.by}`].filter(Boolean).join(' ')]),
     ...(draft ? ['draft'] : []),
     ...(due === undefined ? [] : [`due ${due}`]),
     ...reservations.map((reservation) => `reservation: ${reservation}`),
-    ...relations.map(([word, { file, number }]) => `${word} ${file} ${number}`),
+    ...relationsOf(entity).map(({ word, to }) => `${word} ${to.file} ${to.number}`),
   ];
   return [...(criticalCause ? ['(Critical Cause)'] : []), ...(others.length === 0 ? [] : [others.join(' · ')])];
 }

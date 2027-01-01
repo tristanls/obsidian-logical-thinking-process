@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
-import type { Elsewhere, Entity, State, TreeKind } from '@ltp/engine';
+import type { Entity, State, TreeKind } from '@ltp/engine';
+import { relationsOf } from './relate.ts';
+import type { Named } from './relate.ts';
 import { radiusOf } from './sketch.ts';
 import { nameOfState } from './words.ts';
 
@@ -18,20 +20,14 @@ export function NumberOf({ entity: { role, number }, isProvisional }: { entity: 
 }
 
 /** What is said about an entity besides its text, in small print beneath it. */
-export function Said({ kind, entity, violatedBy = [], onFollow }: {
+export function Said({ kind, entity, named = [], onFollow }: {
   kind: TreeKind;
   entity: Entity;
-  /** The UDEs in other trees that violate it. */
-  violatedBy?: readonly Elsewhere[] | undefined;
+  /** What other trees say of it. */
+  named?: readonly Named[] | undefined;
   onFollow: (file: string, number: string) => void;
 }) {
-  const { role, state, draft, criticalCause, system, owner, due, reservations, sameAs, mirrors, violates } = entity;
-  const related = [
-    ...mirrors.map((one) => ({ ...one, word: 'mirrors' })),
-    ...violates.map((one) => ({ ...one, word: 'violates' })),
-    ...sameAs.map((one) => ({ ...one, word: 'same as' })),
-    ...violatedBy.map((to) => ({ to, word: 'violated by' })),
-  ];
+  const { role, state, draft, criticalCause, system, owner, due, reservations } = entity;
   const said: ReactNode[] = [
     ...(system === undefined ? [] : [<strong>{system}</strong>]),
     ...(state === undefined ? [] : [[nameOfState(kind, role, state.value), state.date, state.by && `by ${state.by}`].filter(Boolean).join(' ')]),
@@ -40,7 +36,7 @@ export function Said({ kind, entity, violatedBy = [], onFollow }: {
     ...(owner === undefined ? [] : [`owner ${owner}`]),
     ...(due === undefined ? [] : [`due ${due}`]),
     ...reservations.map((reservation) => `reservation: ${reservation}`),
-    ...related.map(({ word, to }) => (
+    ...[...relationsOf(entity), ...named].map(({ word, to }) => (
       <button type="button" className="nopan nodrag" onClick={() => onFollow(to.file, to.number)}>{`${word} ${to.file} ${to.number}`}</button>
     )),
   ];

@@ -232,6 +232,7 @@
   line-height: 1.3;
   pointer-events: none;
 }
+.ltp-told.ltp-news { background: var(--background-modifier-message, #333); color: var(--text-on-message, #fff); }
 
 .ltp-tools, .ltp-panel { display: flex; gap: 6px; align-items: center; padding: 5px; border: 1px solid var(--background-modifier-border, #ccc); border-radius: 8px; background: var(--ltp-box); }
 .ltp-tools button { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 5px; background: none; box-shadow: none; color: inherit; font-size: 16px; }
@@ -306,6 +307,10 @@
 .ltp-tree .ltp-details section:first-child { margin-bottom: 0; }
 .ltp-details h2 { padding: 10px 0 0; }
 .ltp-details input { box-sizing: border-box; width: 100%; font-size: 13px; }
+.ltp-tree .ltp-suggested { margin: 0; padding: 4px; max-height: 220px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--background-modifier-border, #ccc); border-radius: 6px; list-style: none; }
+.ltp-tree .ltp-suggested > li { margin: 0; padding: 4px 6px; border-radius: 4px; overflow-wrap: anywhere; cursor: pointer; }
+.ltp-suggested > li[aria-selected='true'] { background: var(--background-modifier-hover, #eee); }
+.ltp-suggested small { display: block; color: var(--text-muted, #555); font-size: 12px; }
 .ltp-aloud { margin: 4px 0 10px; font-size: 13px; line-height: 1.4; }
 .ltp-assumption { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin-bottom: 12px; padding-left: 8px; border-left: 3px solid var(--ltp-line); font-size: 13px; line-height: 1.3; }
 .ltp-assumption.ltp-broken { border-left-color: var(--ltp-way-out); }
@@ -321,7 +326,7 @@
 .ltp-meanings { margin: 0; padding: 0; border: 0; }
 .ltp-outcome .ltp-meanings label { justify-content: flex-start; align-items: baseline; gap: 6px; padding: 3px 0; line-height: 1.3; }
 .ltp-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.ltp-row > span { min-width: 0; overflow-wrap: anywhere; }
+.ltp-row > span { min-width: 0; margin-right: auto; overflow-wrap: anywhere; }
 .ltp-row button { flex: none; height: auto; padding: 2px 8px; font-size: 12px; }
 .ltp-row button.ltp-link { display: inline; padding: 0; border: 0; background: none; box-shadow: none; color: var(--link-color, #27c); font: inherit; text-align: left; text-decoration: underline; white-space: normal; }
 .ltp-archive > input { flex: none; margin: 4px 7px 8px; font-size: 13px; }
@@ -334,6 +339,7 @@
 .ltp-relating .ltp-page button.ltp-entity { padding: 5px 8px; font-size: 13px; }
 .ltp-relating > input { flex: none; }
 .ltp-buttons { display: flex; justify-content: flex-end; gap: 8px; }
+.ltp-buttons .ltp-for-good { margin-right: auto; }
 
 .ltp-phone { display: flex; flex-direction: column; width: 100%; height: 100%; }
 .ltp-bar { flex: none; display: flex; gap: 6px; padding: 6px 12px; border-bottom: 1px solid var(--background-modifier-border, #ccc); }
@@ -382,12 +388,19 @@
 .ltp-phone .ltp-remarks .ltp-aloud { white-space: normal; }
 .ltp-phone .ltp-assumption select { height: 44px; font-size: 16px; }
 .ltp-phone .ltp-details textarea.ltp-long { padding: 10px; font-size: 16px; }
+/* Obsidian's own bar lies over the end of the page. */
+.ltp-phone .ltp-suggested { scroll-margin-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+.ltp-phone .ltp-suggested > li { padding: 10px 8px; }
+.ltp-phone .ltp-suggested small { font-size: 14px; }
 .ltp-phone .ltp-system section { font-size: 16px; }
 .ltp-phone .ltp-system input { height: 44px; font-size: 16px; }
 .ltp-phone .ltp-named > select { height: 44px; }
 .ltp-phone .ltp-row { align-items: center; }
 .ltp-phone .ltp-row > button, .ltp-phone .ltp-details .ltp-ways button { min-width: 44px; height: 40px; font-size: 14px; }
 .ltp-phone .ltp-relating .ltp-page button.ltp-entity { font-size: 16px; }
+
+/* As much as in a picture of what changed. What an arrow would be released on is meant, connected or not. */
+.ltp-tree .ltp-faded:not(.ltp-target) { opacity: 0.45; }
 
 /* A picture of what changed is shown to others, so it is light and has the stand-in colors in every theme. */
 .ltp-picture {

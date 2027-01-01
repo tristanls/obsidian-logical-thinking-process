@@ -2,17 +2,20 @@ import { isNecessity, numbered, stateOf } from '@ltp/engine';
 import type { Cause, Curve, Edit, Entity, FreeNote, Id, Role, State, Tree, TreeKind } from '@ltp/engine';
 import type { Purpose } from './colors.ts';
 import { findCause } from './parts.ts';
-import { canMirror, canViolate } from './relate.ts';
+import { canPaste } from './paste.ts';
+import { canBeOfOthers, canMirror, canSatisfy, canViolate, relationsOf } from './relate.ts';
 import type { Kinship } from './relate.ts';
 import { QUESTIONS } from './words.ts';
 
 export interface Choice {
   title: string;
-  section: 'note' | 'number' | 'role' | 'system' | 'state' | 'mark' | 'cause' | 'reservation' | 'relation' | 'conflict' | 'question' | 'branch' | 'details' | 'curve' | 'new';
+  section: 'note' | 'number' | 'role' | 'system' | 'state' | 'mark' | 'cause' | 'reservation' | 'relation' | 'conflict' | 'question' | 'branch' | 'copy' | 'details' | 'curve' | 'new';
   /** It holds already, for every entity that the menu is about. */
   isChecked: boolean;
   /** What comes of it; nothing if that would change nothing. */
   does?: { edit: Edit } | { drop: Entity[] } | { create: Role | undefined } | { tidy: true }
+    /** Copies what is selected, or the entities with everything that leads to them. */
+    | { copy: 'selected' | 'whole' } | { paste: true }
     /** Asks for the name of the system that the entities belong to. */
     | { system: Entity[] }
     | { reserve: Entity } | { relate: Entity; as: Kinship } | { open: 'frt' } | { conflict: [Entity, Entity] } | { details: true }
@@ -81,7 +84,7 @@ export function forEntities(tree: Tree, entities: readonly Entity[], today: stri
       ? [{ section: 'number', title: 'Give a new number', isChecked: false, does: { edit: { name: 'renumber', args: { entity: entities[0]!.id } } } } as const]
       : []),
     ...roles,
-    ...(tree.kind === 'goal' ? systems(tree, entities) : []),
+    ...(entities.every((entity) => canBeOfOthers(tree, entity)) ? systems(tree, entities) : []),
     ...(isNecessity(tree.kind) ? conditions() : [
       choice('state', unstated === undefined ? 'Not stated' : `Not stated (${unstated})`, ({ state }) => state === undefined, unstate),
       ...STATES.map(({ value, title }) => choice('state', title, ({ state }) => state?.value === value, value === 'dropped' ? drop : hold(value))),
@@ -106,8 +109,15 @@ export function forEntities(tree: Tree, entities: readonly Entity[], today: stri
     ...(entities.length === 1 && entities[0]!.causes.length > 0 && tree.kind !== 'ec'
       ? [{ section: 'branch', title: 'Tidy this branch', isChecked: false, does: { tidy: true } } as const]
       : []),
+    ...(canPaste(tree) ? copies(entities) : []),
     ...(entities.length === 1 ? [{ section: 'details', title: 'Details…', isChecked: false, does: { details: true } } as const] : []),
   ];
+}
+
+/** What can be taken to another tree; where nothing leads to the entities, both would be the same. */
+function copies(entities: readonly Entity[]): Choice[] {
+  const choice = (title: string, copy: 'selected' | 'whole'): Choice => ({ section: 'copy', title, isChecked: false, does: { copy } });
+  return [choice('Copy', 'selected'), ...(entities.some(({ causes }) => causes.length > 0) ? [choice('Copy with everything beneath', 'whole')] : [])];
 }
 
 /** The systems that the tree names already, and a way to name another. */
@@ -175,20 +185,17 @@ function unknownIn(owner: Id, causes: readonly Cause[]): Choice {
 /** What an entity is related to, and the doubts about it; a mirror is written only in the FRT, so a CRT leads there. */
 function ofOne(tree: Tree, entity: Entity): Choice[] {
   const choice = (section: Choice['section'], title: string, does: NonNullable<Choice['does']>): Choice => ({ section, title, isChecked: false, does });
-  const { role, reservations, mirrors, violates, sameAs } = entity;
-  const related = [
-    ...mirrors.map((relation) => ({ ...relation, as: 'mirrors' })), ...violates.map((relation) => ({ ...relation, as: 'violates' })),
-    ...sameAs.map((relation) => ({ ...relation, as: 'same as' })),
-  ];
+  const { role, reservations } = entity;
   return [
     choice('reservation', 'Add a reservation…', { reserve: entity }),
     ...reservations.map((reservation) =>
       choice('reservation', `Remove the reservation: ${short(reservation)}`, { edit: { name: 'removeReservation', args: { entity: entity.id, reservation } } })),
     ...(canMirror(tree, entity) ? [choice('relation', 'Mirrors…', { relate: entity, as: 'mirrors' })] : []),
     ...(canViolate(tree, entity) ? [choice('relation', 'Violates…', { relate: entity, as: 'violates' })] : []),
+    ...(canSatisfy(tree, entity) ? [choice('relation', 'Satisfies…', { relate: entity, as: 'satisfies' })] : []),
     ...(tree.kind === 'crt' && role === 'UDE' ? [choice('relation', 'Go to the FRT…', { open: 'frt' })] : []),
     choice('relation', 'Same as…', { relate: entity, as: 'same as' }),
-    ...related.map(({ id, as, to }) => choice('relation', `Remove: ${as} ${to.file} ${to.number}`, { edit: { name: 'removeRelation', args: { relation: id } } })),
+    ...relationsOf(entity).map(({ id, word, to }) => choice('relation', `Remove: ${word} ${to.file} ${to.number}`, { edit: { name: 'removeRelation', args: { relation: id } } })),
   ];
 }
 
@@ -206,14 +213,16 @@ function short(text: string): string {
   return text.length <= 40 ? text : `${text.slice(0, 39).trimEnd()}…`;
 }
 
-/** What can be made on the empty canvas; an injection only here, because no other entity can become one. */
-export function forCanvas({ kind }: Tree): Choice[] {
+/** What can be made on the empty canvas; an injection only here, because no other entity can become one. What was copied in another tree comes first. */
+export function forCanvas(tree: Tree, hasCopied = false): Choice[] {
+  const { kind } = tree;
   const make = (title: string, role?: Role): Choice => ({ section: 'new', title, isChecked: false, does: { create: role } });
   const note: Choice = { section: 'new', title: 'New note', isChecked: false, does: { note: [] } };
   if (kind === 'goal') return [make('New goal', 'GOAL'), make('New critical success factor', 'CSF'), make('New necessary condition', 'NC'), make('New entity'), note];
   if (kind === 'prt') return [make('New intermediate objective', 'IO'), make('New obstacle', 'OBSTACLE'), make('New objective', 'OBJECTIVE'), note];
   if (kind === 'ec') return [make('New injection', 'INJECTION'), make('New prerequisite', 'PREREQUISITE'), make('New requirement', 'REQUIREMENT'), make('New objective', 'OBJECTIVE'), note];
-  return [make('New entity'), make('New UDE', 'UDE'), make('New DE', 'DE'), ...(kind === 'frt' ? [make('New injection', 'INJECTION')] : []), note];
+  const pasting: Choice = { section: 'copy', title: 'Paste', isChecked: false, does: { paste: true } };
+  return [...(hasCopied ? [pasting] : []), make('New entity'), make('New UDE', 'UDE'), make('New DE', 'DE'), ...(kind === 'frt' ? [make('New injection', 'INJECTION')] : []), note];
 }
 
 /** Drops entities, once the author was asked for the reason. */

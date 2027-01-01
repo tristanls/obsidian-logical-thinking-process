@@ -3,6 +3,7 @@ import type { Cause, Entity, Group, Id, Note, Unread } from '../model.ts';
 import { linesBeneath, linesOfEntity } from '../lines.ts';
 import { refuse } from './draft.ts';
 import type { Draft } from './draft.ts';
+import { markdown } from './text.ts';
 
 /** Adds an entity as a cause of an effect, or as a member of a group. */
 export function addCause(draft: Draft, args: { id: Id; owner: Id; entity: Id }): void {
@@ -108,6 +109,55 @@ export function removeCitations(draft: Draft, entity: Id): void {
     // Removing one citation can merge another away.
     if (draft.findCause(id) !== undefined) removeCause(draft, { cause: id });
   }
+}
+
+/** A cause with everything in it that is yet to be added. */
+export type NewCause = { id: Id; notes?: Note[] } & (
+  | { kind: 'entity'; entity: Id }
+  | { kind: 'unknown' }
+  | { kind: 'all of' | 'partly'; members: NewCause[] }
+);
+
+/**
+ * Adds a cause with everything in it to an effect or group, and takes causes that stood beside it into it, with what is said about them.
+ * What cites an entity that is gone is left out, and so is what stands there already.
+ */
+export function addWhole(draft: Draft, owner: Id, added: NewCause, joins: readonly Id[] = []): void {
+  const cause = built(draft, added);
+  if (cause === undefined) return;
+  const siblings = draft.has(owner) ? draft.entity(owner).causes : membersOf(draft, owner);
+  if (siblings.some((sibling) => sameCause(sibling, cause))) return;
+  insert(draft, owner, cause);
+  for (const joined of siblings.filter((sibling) => sibling !== cause && joins.includes(sibling.id))) {
+    siblings.splice(siblings.indexOf(joined), 1);
+    pass(joined, cause);
+  }
+}
+
+/** The cause without what cites an entity that is gone; a group is complete before it is added, because one that is being filled could be settled away. */
+function built(draft: Draft, added: NewCause): Cause | undefined {
+  if (added.kind === 'entity' && !draft.has(added.entity)) return undefined;
+  const said = { notes: (added.notes ?? []).map(({ id, text }) => ({ id: draft.claim(id), text: markdown(text) })), unread: [] };
+  const id = draft.claim(added.id);
+  if (added.kind === 'entity') return { kind: added.kind, id, entity: draft.citable(added.entity), ...said };
+  sufficiencyOnly(draft);
+  if (added.kind === 'unknown') return { kind: added.kind, id, ...said };
+  const group: Group = { kind: added.kind, id, members: [], ...said };
+  for (const member of added.members) {
+    const cause = built(draft, member);
+    if (cause === undefined) continue;
+    if (group.kind === 'all of' && cause.kind === 'unknown') refuse('not allowed');
+    spread(group.members, group.members.length, [cause]);
+  }
+  const [only, ...others] = group.members;
+  if (only === undefined || group.kind === 'partly' || others.length > 0) return only && group;
+  pass(group, only);
+  return only;
+}
+
+function membersOf(draft: Draft, group: Id): Cause[] {
+  const { cause } = draft.cause(group);
+  return 'members' in cause ? cause.members : refuse('not allowed');
 }
 
 /** Everything that an entity in a tree of necessity requires is needed, so there is nothing to group and no `?` to stand for an alternative. */

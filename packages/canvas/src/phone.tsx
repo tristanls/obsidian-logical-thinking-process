@@ -13,7 +13,7 @@ import { Find } from './phone-find.tsx';
 import { Focus } from './phone-focus.tsx';
 import { History } from './phone-parts.tsx';
 import { Write } from './phone-write.tsx';
-import { violatedBy } from './relate.ts';
+import { namedElsewhere } from './relate.ts';
 import type { Kinship } from './relate.ts';
 import { Relating } from './relating.tsx';
 import { linked } from './search.ts';
@@ -29,7 +29,7 @@ type Page = 'focus' | 'whole' | 'search' | 'questions' | 'details' | 'system';
 
 /** Shows one entity with its effects above and its causes below, the ways to choose another, and buttons to change the tree. */
 export function Phone(props: TreeProps & { id: string; controls: Controls }) {
-  const { store, onFollow, onOpen, onTell, onMenu, controls } = props;
+  const { store, onFollow, onOpen, listNotes, onTell, onMenu, controls } = props;
   const subscribe = useCallback((changed: () => void) => store.subscribe(changed), [store]);
   const tree = useSyncExternalStore(subscribe, () => store.tree);
   const confirmed = useSyncExternalStore(subscribe, () => store.confirmed);
@@ -39,14 +39,14 @@ export function Phone(props: TreeProps & { id: string; controls: Controls }) {
   const [query, setQuery] = useState('');
   const placeInSearch = useRef(0);
   const [left, loadOthers] = useLeft(props);
-  // The UDEs that violate a goal are shown on it, and only other trees know them.
+  // What violates or satisfies a goal is shown on it, and only other trees know that.
   const isGoalTree = tree.kind === 'goal';
   useEffect(() => {
     if (isGoalTree) void loadOthers();
   }, [isGoalTree]);
-  const violating = useMemo(() => {
+  const named = useMemo(() => {
     const others = left.others?.(tree);
-    return others === undefined || !isGoalTree ? undefined : violatedBy(tree, others);
+    return others === undefined || !isGoalTree ? undefined : namedElsewhere(tree, others);
   }, [left.others, tree, isGoalTree]);
   /** How many undone edits can be redone. */
   const [undone, setUndone] = useState(0);
@@ -242,7 +242,7 @@ export function Phone(props: TreeProps & { id: string; controls: Controls }) {
           <Focus
             key={entity.id}
             entity={entity}
-            violatedBy={violating?.get(entity.number)}
+            named={named?.get(entity.number)}
             history={history}
             onFollow={onFollow}
             onWrite={write}
@@ -262,6 +262,7 @@ export function Phone(props: TreeProps & { id: string; controls: Controls }) {
               entity={entity}
               others={left.others}
               unkept={unkept}
+              listNotes={listNotes}
               onRun={run}
               onRelate={(as) => {
                 keepDetails();

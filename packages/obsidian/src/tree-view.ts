@@ -111,7 +111,7 @@ export class TreeView extends FileView {
 
 /** What a drawing needs of the vault around its note. */
 export function surroundings(app: App, note: TFile): Omit<TreeProps, 'store'> {
-  const { metadataCache, workspace } = app;
+  const { metadataCache, vault, workspace } = app;
   return {
     onFollow: (name, number) => void workspace.openLinkText(`${name}#^${number}`, note.path, 'tab'),
     onOpenTree: (name) => {
@@ -119,8 +119,14 @@ export function surroundings(app: App, note: TFile): Omit<TreeProps, 'store'> {
       if (file !== null) void openAsTree(app, file);
     },
     onOpen: (target) => ('note' in target ? void workspace.openLinkText(target.note, note.path, 'tab') : void window.open(target.url)),
+    listNotes: () => vault.getMarkdownFiles().map((file) => ({ path: file.path, link: metadataCache.fileToLinktext(file, note.path) })),
     onTell: (text) => new Notice(text, 15_000),
     onMenu: showMenu,
+    home: {
+      get path() { return note.path; },
+      linkTo: (path) => linkTo(app, path, note),
+      pathOf: (link) => metadataCache.getFirstLinkpathDest(link, note.path)?.path,
+    },
     loadOthers: () => loadOthers(app, note),
     isMac: Platform.isMacOS,
   };
@@ -131,11 +137,13 @@ async function loadOthers(app: App, note: TFile): Promise<ReturnType<typeof othe
   const { vault, metadataCache } = app;
   const files = vault.getMarkdownFiles().filter((file) => file !== note && isTree(app, file) && !isSnapshot(app, file));
   const notes = await Promise.all(files.map(async (file) => ({ path: file.path, text: await vault.cachedRead(file) })));
-  const linkTo = (path: string) => {
-    const file = vault.getAbstractFileByPath(path);
-    return file instanceof TFile ? metadataCache.fileToLinktext(file, note.path) : path;
-  };
-  return otherTrees(note.path, notes, (link, from) => metadataCache.getFirstLinkpathDest(link, from)?.path, linkTo);
+  return otherTrees(note.path, notes, (link, from) => metadataCache.getFirstLinkpathDest(link, from)?.path, (path) => linkTo(app, path, note));
+}
+
+/** What a link in a note calls another. */
+function linkTo({ vault, metadataCache }: App, path: string, from: TFile): string {
+  const file = vault.getAbstractFileByPath(path);
+  return file instanceof TFile ? metadataCache.fileToLinktext(file, from.path) : path;
 }
 
 /** Writes what the drawings of a note have not written yet. */

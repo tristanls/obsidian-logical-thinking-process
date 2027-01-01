@@ -70,6 +70,8 @@ export interface Entity {
   mirrors: Relation<Elsewhere>[];
   /** The goal or conditions of a Goal Tree that a UDE shows to be unmet. */
   violates: Relation<Elsewhere>[];
+  /** The goal or conditions of a Goal Tree that a DE helps to meet. */
+  satisfies: Relation<Elsewhere>[];
   conflictsWith: Conflict[];
   draft: boolean;
   criticalCause: boolean;
@@ -97,7 +99,7 @@ export interface Entity {
 /** The questions that can be dismissed, as the file names them; what is unfinished is finished or removed instead. */
 export const DISMISSIBLE = [
   'mutual causes', 'causes lost', 'no desired effect', 'mirror', 'no critical cause', 'joined ideas', 'missing solution',
-  'mutual requirements', 'out of reach', 'met without', 'serves nothing', 'violation', 'violates nothing',
+  'mutual requirements', 'out of reach', 'met without', 'serves nothing', 'violation', 'violates nothing', 'satisfaction', 'satisfies nothing',
   'no obstacle', 'worded as action', 'breaks nothing',
 ] as const;
 
@@ -279,6 +281,7 @@ export function entity(fields: Pick<Entity, 'id' | 'number' | 'text'> & Partial<
     sameAs: [],
     mirrors: [],
     violates: [],
+    satisfies: [],
     conflictsWith: [],
     draft: false,
     criticalCause: false,

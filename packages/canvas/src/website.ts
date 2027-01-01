@@ -6,6 +6,7 @@ import { curvePath } from './curve.ts';
 import { BOX_WIDTH, draw, extent, SIGN, widthOf } from './drawing.ts';
 import type { Heights, Line, Placed, Point, Shape, Side } from './drawing.ts';
 import { nameOf, targetOf } from './link.ts';
+import { relationsOf } from './relate.ts';
 import { roundOf } from './round.ts';
 import { coveredEdges } from './seat.ts';
 import { barsPath, boxPath, hatch, headPath, ovalPath, radiusOf, scrawl, signPath, strokesOf } from './sketch.ts';
@@ -128,8 +129,8 @@ ${details.toString()}
 function published({ kind, title, entities, archive, notes, positions, curves }: Tree): Tree {
   return emptyTree({
     kind, title, notes, positions, curves,
-    entities: entities.map(({ id, number, text, role, state, sameAs, mirrors, violates, conflictsWith, draft, criticalCause, system, servesMore, links, causes, notes }) => blank({
-      id, number, text, sameAs, mirrors, violates, conflictsWith, draft, criticalCause, servesMore, links, causes, notes,
+    entities: entities.map(({ id, number, text, role, state, sameAs, mirrors, violates, satisfies, conflictsWith, draft, criticalCause, system, servesMore, links, causes, notes }) => blank({
+      id, number, text, sameAs, mirrors, violates, satisfies, conflictsWith, draft, criticalCause, servesMore, links, causes, notes,
       ...(role && { role }), ...(system !== undefined && { system }), ...(state && { state: { value: state.value, ...(state.date !== undefined && { date: state.date }) } }),
     })),
     archive: archive.map(({ id, number, role, state }) => blank({ id, number, text: '', ...(role && { role }), ...(state && { state: { value: state.value } }) })),
@@ -186,13 +187,14 @@ const isMet = (tree: Tree, entity: Entity) => isNecessity(tree.kind) && stateOf(
 const nameIn = (tree: Tree, entity: Entity) => `${isMet(tree, entity) ? '✓ ' : ''}${entity.role === undefined ? '' : `${entity.role} `}${entity.number}`;
 
 /** What is said about an entity beneath its text. */
-function smallPrint({ kind }: Tree, { role, state, draft, criticalCause, system, sameAs, mirrors, violates }: Entity): string[] {
+function smallPrint({ kind }: Tree, entity: Entity): string[] {
+  const { role, state, draft, criticalCause, system } = entity;
   return [
     ...(system === undefined ? [] : [system]),
     ...(state === undefined ? [] : [[nameOfState(kind, role, state.value), state.date].filter(Boolean).join(' ')]),
     ...(draft ? ['draft'] : []),
     ...(criticalCause ? ['critical cause'] : []),
-    ...[...mirrors.map(({ to }) => ({ to, word: 'mirrors' })), ...violates.map(({ to }) => ({ to, word: 'violates' })), ...sameAs.map(({ to }) => ({ to, word: 'same as' }))].map(({ word, to }) => `${word} ${to.file} ${to.number}`),
+    ...relationsOf(entity).map(({ word, to }) => `${word} ${to.file} ${to.number}`),
   ];
 }
 

@@ -148,7 +148,7 @@ export function reopenQuestion(draft: Draft, args: { entity: Id; question: Dismi
 /** Relates an entity to one in another tree. */
 export function addRelation(
   draft: Draft,
-  args: { id: Id; entity: Id; kind: 'same as' | 'mirrors' | 'violates'; to: Elsewhere },
+  args: { id: Id; entity: Id; kind: 'same as' | 'mirrors' | 'violates' | 'satisfies'; to: Elsewhere },
 ): void {
   const entity = draft.entity(args.entity);
   const relations = args.kind === 'same as' ? entity.sameAs : entity[args.kind];
@@ -203,26 +203,34 @@ export function restoreEntity(draft: Draft, args: { entity: Id; at?: At }): void
 
 /** Removes an entity that never said anything, with every citation of it; its number is not used again. */
 export function discardEntity(draft: Draft, args: { entity: Id }): void {
-  const entity = draft.entity(args.entity);
-  if (entity.text !== '') refuse('not allowed');
+  if (draft.entity(args.entity).text !== '') refuse('not allowed');
+  erase(draft, args.entity);
+}
+
+/** Removes entities whatever they say, living or archived, with every citation of them, as if they had never been there; those that are gone are left out. */
+export function deleteEntities(draft: Draft, args: { entities: Id[] }): void {
+  for (const entity of present(draft, args.entities)) erase(draft, entity);
+}
+
+function erase(draft: Draft, erased: Id): void {
   const { tree } = draft;
-  removeCitations(draft, args.entity);
+  removeCitations(draft, erased);
   for (const { id, conflictsWith } of [...tree.entities, ...tree.archive]) {
-    if (!conflictsWith.some(({ to }) => to === args.entity)) continue;
+    if (!conflictsWith.some(({ to }) => to === erased)) continue;
     const citing = draft.entity(id);
-    citing.conflictsWith = citing.conflictsWith.filter(({ to }) => to !== args.entity);
+    citing.conflictsWith = citing.conflictsWith.filter(({ to }) => to !== erased);
   }
   for (const entity of [...tree.entities, ...tree.archive]) {
-    const isBroken = assumptionsOf(entity).some(({ brokenBy }) => brokenBy.some(({ to }) => to === args.entity));
+    const isBroken = assumptionsOf(entity).some(({ brokenBy }) => brokenBy.some(({ to }) => to === erased));
     if (!isBroken) continue;
-    for (const assumption of assumptionsOf(draft.entity(entity.id))) assumption.brokenBy = assumption.brokenBy.filter(({ to }) => to !== args.entity);
+    for (const assumption of assumptionsOf(draft.entity(entity.id))) assumption.brokenBy = assumption.brokenBy.filter(({ to }) => to !== erased);
   }
   for (const { id, about } of tree.notes) {
-    if (about.includes(args.entity)) draft.freeNote(id).about = about.filter((entityId) => entityId !== args.entity);
+    if (about.includes(erased)) draft.freeNote(id).about = about.filter((entityId) => entityId !== erased);
   }
-  tree.positions = tree.positions.filter(({ of }) => of !== args.entity);
-  tree.entities = tree.entities.filter(({ id }) => id !== args.entity);
-  tree.archive = tree.archive.filter(({ id }) => id !== args.entity);
+  tree.positions = tree.positions.filter(({ of }) => of !== erased);
+  tree.entities = tree.entities.filter(({ id }) => id !== erased);
+  tree.archive = tree.archive.filter(({ id }) => id !== erased);
 }
 
 /** Those of the entities that are still there; an edit on none is refused. */

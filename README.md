@@ -61,7 +61,7 @@ Open it on excalidraw.com or in any other program for such boards; the tree and 
 - Everything stands where it stands in the drawing, and arrows follow a box that is moved, but the mark of a group does not.
 - The board says what the drawing says, except for the owners.
   Notes on boxes and arrows, links, the archive and the system definition are left out, because the drawing shows them only on a click.
-  So is **violated by**, which is written in the other tree.
+  So are **violated by** and **satisfied by**, which are written in the other tree.
   The assumptions of an Evaporating Cloud are listed beneath it.
 - A CRT or an FRT keeps its numbers, wording, roles, arrows and groups when the board is imported again.
   A group is lost if the arrow of another one crosses its mark.
@@ -80,7 +80,7 @@ Open it in any browser, or put it on any web host, there best under the name `in
 - These are not in the file at all: owners, who set a state and why, due dates, reservations, questions, lines that the plugin does not understand, the system definition and the archive.
   Of an archived entity that is still a cause, only the number is shown.
 - Everything else can be read by anyone who has the file, also the wording of notes and of links to other notes; such links lead nowhere.
-  **Violated by** is left out, because it is written in the other tree.
+  **Violated by** and **satisfied by** are left out, because they are written in the other tree.
 
 ### Show a tree
 
@@ -107,7 +107,7 @@ In the drawing itself:
 - In an Evaporating Cloud, click the number on an arrow or on the conflict for the assumptions behind it.
 - In a reinforcing loop, click `↻` on the arrow that leads back to read the loop aloud.
 - In a Goal Tree, click **System** at the top right, or press `S`, for what is in the span of control, the sphere of influence and the external environment.
-- Click **mirrors**, **same as**, **violates** or **violated by** in a box to open the other tree at that entity.
+- Click **mirrors**, **same as**, **violates**, **violated by**, **satisfies** or **satisfied by** in a box to open the other tree at that entity.
 - Click the pencil on a box, mark or line to read its notes.
 - Click **Open as note** at the top right to see the text.
 
@@ -118,7 +118,7 @@ In the drawing itself:
 | Stop sign in front of a box | Obstacle that blocks it |
 | Stop sign behind a box | Obstacle that the box overcomes |
 | Green, with a check mark | In a Goal Tree, Evaporating Cloud or Prerequisite Tree, met or overcome |
-| Dashed border | Draft, or in a Goal Tree an entity of the system named in the box |
+| Dashed border | Draft, or an injection or entity of a Goal Tree that belongs to the system named in the box |
 | Short dashed arrow that leads up to nothing | The entity also serves something not shown |
 | Faded, with the text struck through | Dropped or not needed |
 | Oval across arrows | AND: all of these causes are needed together |
@@ -225,22 +225,26 @@ If the note changes elsewhere in the meantime, both changes are kept, and the pl
 | Say which UDE a DE mirrors | In the FRT, right-click the DE and choose **Mirrors…**; the UDEs that no DE mirrors yet are listed first, and a search finds the others |
 | Give a UDE its DE | In the CRT, right-click the UDE and choose **Go to the FRT…**, because a mirror is written there |
 | Say what a UDE violates in a Goal Tree | In the CRT, right-click the UDE and choose **Violates…** |
-| Name the system of an entity in a Goal Tree | Right-click it and choose **Of another system…**, or a system that is listed |
+| Say what a DE satisfies in a Goal Tree | In the FRT, right-click the DE and choose **Satisfies…** |
+| Say that an injection, or an entity in a Goal Tree, belongs to another system | Right-click it and choose **Of another system…**, or a system that is listed |
 | Say that an entity in a Goal Tree serves more than the tree shows | Right-click it and choose **Also serves something not shown** |
 | Change the system definition of a Goal Tree | Press `S` |
 | Say that an entity restates one in another tree | Right-click it and choose **Same as…** |
+| Copy a part of a CRT into an FRT | Select it and press Ctrl/Cmd+C, or right-click an entity and choose **Copy with everything beneath**; then point to a place in the FRT and press Ctrl/Cmd+V, or right-click there and choose **Paste** |
 | Add a reservation | Right-click the entity and choose **Add a reservation…** |
 | Remove a reservation, a mirror or a "same as" | Right-click the entity and choose the line that begins with **Remove**; a reservation can also be removed in **Questions** |
-| Set owner, due date or links | Select the entity, press `I` and type; Enter or a click elsewhere keeps the text |
+| Set owner, due date or links | Select the entity, press `I` and type; Enter or a click elsewhere keeps the text, but a link to a note that does not exist yet needs Enter |
 | Say that two entities conflict | Select both, right-click one of them and choose **In conflict**; choose it again to take it back |
 | Show an entity in a second place | Select it and press Ctrl/Cmd+D |
 | Remove something | Select it and press Delete |
+| Remove an entity that was a mistake | Select it, press Delete and click **Delete for good**; for one in the archive, press `E` and click the same beneath it |
 | Give a new number where two devices used the same one | Right-click the entity and choose **Give a new number**; for two notes, click **Give one a new number** in **Questions** |
 | Bring back what was removed | Press `E` and click **Restore** beneath the entity |
 | Move along the arrows | Alt+Arrow, or Option+Arrow on a Mac |
 | Undo and redo | Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z |
 
 - Delete moves an entity to the archive and asks for its outcome; one without a text is removed for good.
+- **Delete for good** keeps nothing of an entity: its notes and arrows go too, and only undo brings it back.
   If the entity is shown in several places, only the selected one goes.
 - Delete on the oval, MAG or the arrow of a group removes the group with the causes in it, but not their entities.
 - An entity that was dropped is still dropped when it is restored; its state can then be changed in the menu.
@@ -252,6 +256,8 @@ If the note changes elsewhere in the meantime, both changes are kept, and the pl
 - AND, MAG and `?` do not exist in a Goal Tree, Evaporating Cloud or Prerequisite Tree, because everything that an entity requires is needed.
 - An injection stays an injection, so the menu offers no role for it.
 - A link is the name of a note or a web address.
+  While a name is typed, the notes that match it are listed; Enter takes the one that is marked, and a click takes any.
+  A name that no note has yet is the last in the list, and is discarded if the field is left without choosing it.
 - Everything that the menu says about reservations and other trees can also be done in **Details**.
 
 ### Change a tree in the note

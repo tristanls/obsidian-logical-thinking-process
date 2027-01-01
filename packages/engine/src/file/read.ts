@@ -364,12 +364,13 @@ class Reader {
     }
 
     const [, word, rest] =
-      /^(same as|mirrors|violates|conflicts with|system|owner|due|link|reservation|dismissed|because|requires|blocked by|overcome by) +(\S.*)$/s.exec(content) ?? [];
+      /^(same as|mirrors|violates|satisfies|conflicts with|system|owner|due|link|reservation|dismissed|because|requires|blocked by|overcome by) +(\S.*)$/s.exec(content) ?? [];
     if (word === undefined || rest === undefined) return this.#note(entity.notes, item);
     switch (word) {
       case 'same as':
       case 'mirrors':
-      case 'violates': {
+      case 'violates':
+      case 'satisfies': {
         const [, file, number] = ELSEWHERE.exec(rest) ?? [];
         if (file === undefined || number === undefined) return UNREAD;
         const relation: Relation<Elsewhere> = { id: UNNAMED, to: { file, number }, ...this.#beneath(item) };

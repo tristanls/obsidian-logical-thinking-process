@@ -6,14 +6,15 @@ import { Draft, Refused } from './draft.ts';
 import type { Refusal } from './draft.ts';
 import * as entity from './entity.ts';
 import * as note from './note.ts';
+import * as paste from './paste.ts';
 import * as position from './position.ts';
 import * as reversal from './revert.ts';
 import * as zone from './zone.ts';
 
-const { removeCitations: _, ...causeEdits } = cause;
+const { removeCitations: _, addWhole: __, ...causeEdits } = cause;
 
 /** Every change a tree can undergo; a name is never removed or given another meaning. */
-const edits = { ...entity, ...causeEdits, ...assumption, ...note, ...position, ...curve, ...reversal, ...zone };
+const edits = { ...entity, ...causeEdits, ...assumption, ...note, ...paste, ...position, ...curve, ...reversal, ...zone };
 
 type Edits = typeof edits;
 

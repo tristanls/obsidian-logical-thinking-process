@@ -160,6 +160,19 @@ Ctrl/Cmd+Z undoes this, as it does every other change.
 
 ![An entity is archived and brought back with undo](tutorial/remove-undo.gif)
 
+### Delete a mistake for good
+
+The archive is for what was true or wanted once.
+An entity that should never have been there can go without a trace, however long ago it was written.
+
+1. Select the entity and press Delete.
+2. Click **Delete for good**.
+
+Its notes and arrows go with it.
+**Delete for good** also stands beneath each entity in the archive, which opens with `E`.
+
+![An entity is deleted with its arrow](tutorial/delete-for-good.gif)
+
 ## 3. Find the way in a large tree
 
 ### Move and zoom
@@ -238,6 +251,15 @@ A reservation is a doubt about the entity that is still to be settled.
 Enter keeps what is typed.
 
 ![A reservation and an owner are added](tutorial/details.gif)
+
+### Link a note
+
+In the details, type a part of a note's name under **Links**.
+The notes that match are listed with their folders; Enter takes the one that is marked, and the arrow keys mark another.
+A name that no note has yet is the last in the list, so a mistyped one is noticed.
+It is linked only if it is chosen there; leaving the field discards it.
+
+![A note is found by a part of its name and linked](tutorial/link-note.gif)
 
 ### Bring something back from the archive
 
@@ -326,6 +348,12 @@ Draw this arrow back down to close a [loop](#close-a-loop): it has a plus, becau
 
 ![An arrow is drawn down to an earlier effect, and the arrow that leads back has a plus](tutorial/positive-loop.gif)
 
+Some changes are not yours to make.
+Right-click such an injection, choose **Of another system…** and type whose it is.
+The injection gets a dashed border and that name.
+
+![An injection is given to the flour mill](tutorial/injection-of-others.gif)
+
 If a change is given up, right-click it and choose **Dropped…**.
 The effects that lose their support are listed, and those that stay checked are dropped with it.
 
@@ -369,12 +397,32 @@ Click the link in the box to open the other tree at that entity.
 
 ![A DE is linked to a UDE, and the link is followed](tutorial/mirrors.gif)
 
+### Say what a DE satisfies
+
+A DE matters because it gives the system something it needs.
+In the FRT, right-click the DE, choose **Satisfies…** and click an entity of the Goal Tree.
+
+The Goal Tree shows the link too: click the one in the box to get there.
+
+![A DE is linked to a necessary condition, which shows the link as well](tutorial/satisfies.gif)
+
 ### Say that two entities are the same
 
 An injection from a cloud is examined in the FRT, where it is an entity of its own.
 Right-click it, choose **Same as…**, search for its counterpart and click it.
 
 ![The injection of the cloud is linked to that of the FRT](tutorial/same-as.gif)
+
+### Copy a part of a CRT into an FRT
+
+An FRT often begins with what is there already, and much of that stands in the CRT.
+In the CRT, right-click an entity and choose **Copy with everything beneath**, or select several and press Ctrl/Cmd+C.
+In the FRT, point to an empty place and press Ctrl/Cmd+V.
+
+Arrows, AND and MAG come along, and each box names its original with "same as".
+What is copied later is connected to what is there already.
+
+![A branch of the CRT is copied and pasted into the FRT](tutorial/copy-branch.gif)
 
 ## 7. Import and export
 

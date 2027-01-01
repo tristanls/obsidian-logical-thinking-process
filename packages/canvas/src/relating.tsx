@@ -9,11 +9,14 @@ const EMPTY: Record<Kinship, string> = {
   mirrors: 'Every UDE is mirrored already. Search to find one anyway.',
   'same as': 'No other tree has an entity with this text. Search to find one.',
   violates: 'There is no Goal Tree with anything else to violate.',
+  satisfies: 'There is no Goal Tree with anything else to satisfy.',
 };
-const SUGGESTED: Record<Kinship, string> = { mirrors: 'UDEs that no DE mirrors yet', 'same as': 'With the same text', violates: 'What the system needs' };
-const TITLES: Record<Kinship, string> = { mirrors: 'Mirrors', 'same as': 'Is the same as', violates: 'Violates' };
+const SUGGESTED: Record<Kinship, string> = {
+  mirrors: 'UDEs that no DE mirrors yet', 'same as': 'With the same text', violates: 'What the system needs', satisfies: 'What the system needs',
+};
+const TITLES: Record<Kinship, string> = { mirrors: 'Mirrors', 'same as': 'Is the same as', violates: 'Violates', satisfies: 'Satisfies' };
 
-/** Asks for the entity in another tree that this one mirrors, violates or is the same as. */
+/** Asks for the entity in another tree that this one mirrors, violates, satisfies or is the same as. */
 export function Relating({ tree, others, entity, kinship, onRelate, onClose }: {
   tree: Tree;
   others: ReturnType<Others>;

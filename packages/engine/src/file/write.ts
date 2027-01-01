@@ -113,6 +113,7 @@ function writeEntity(entity: Entity, wordFor: (cause: Cause) => string, numberOf
     'same as': related('same as', entity.sameAs, elsewhere),
     mirrors: related('mirrors', entity.mirrors, elsewhere),
     violates: related('violates', entity.violates, elsewhere),
+    satisfies: related('satisfies', entity.satisfies, elsewhere),
     'conflicts with': related('conflicts with', entity.conflictsWith, numberOf),
     draft: entity.draft ? [item('draft')] : [],
     'critical cause': entity.criticalCause ? [item('critical cause')] : [],
