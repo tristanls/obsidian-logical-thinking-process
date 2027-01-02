@@ -96,12 +96,7 @@ export function paste(tree: Tree, drawing: Drawing, heights: ReadonlyMap<string,
     const [one, other] = [counterparts.get(id), counterparts.get(conflict.to)];
     return one !== undefined && other !== undefined && one !== other && (isNew.has(one) || isNew.has(other)) ? [{ id: newId(), entity: one, with: other, notes: again(conflict.notes) }] : [];
   }));
-  const shortened = followed.reduce((sum, { shortened }) => sum + shortened, 0);
   const present = copied.length - added.length;
-  const told = [
-    ...(present > 0 ? [`${present} of the entities ${present === 1 ? 'was' : 'were'} here already and ${present === 1 ? 'is' : 'are'} not added again.`] : []),
-    ...(shortened > 0 ? [`${shortened === 1 ? 'One AND has' : `${shortened} ANDs have`} fewer causes here than in the original, because not all of them were copied.`] : []),
-  ].join(' ');
   return {
     edit: {
       name: 'pasteEntities',
@@ -110,14 +105,14 @@ export function paste(tree: Tree, drawing: Drawing, heights: ReadonlyMap<string,
           id: counterparts.get(id)!, text, draft, notes: again(said), sameAs: { id: newId(), to: { file, number } }, places: places.get(id) ?? [],
           ...(role !== undefined && { role }), ...(state !== undefined && { state }),
         })),
-        causes: followed.map(({ owner, cause, joins }) => ({ owner, cause, joins })),
+        causes: followed,
         conflicts,
         notes: notes.map(({ id, text, about }) => ({ id: newId(), text, about: about.flatMap((one) => counterparts.get(one) ?? []), places: places.get(id) ?? [] })),
       },
     },
     places: [...places.values()].flat().map(({ id }) => id),
     around: { x: x + by.x, y: y + by.y, width: right - x, height: bottom - y },
-    ...(told !== '' && { told }),
+    ...(present > 0 && { told: `${present} of the entities ${present === 1 ? 'was' : 'were'} here already and ${present === 1 ? 'is' : 'are'} not added again.` }),
   };
 }
 
@@ -136,36 +131,34 @@ function causesOf(tree: Tree, original: Entity, counterparts: ReadonlyMap<Id, Id
   if (owner === undefined) return [];
   const here = tree.entities.find(({ id }) => id === owner)?.causes ?? [];
   const all = original.causes.flatMap((cause) => transfer(cause, owner, counterparts, newId) ?? []);
-  return all.filter(({ cause }) => isNew.has(owner) || citedIn(cause).some((id) => isNew.has(id))).map(({ cause, shortened }) => {
+  // Groups that differ only in what was not copied are the same here; one with notes is kept for these.
+  const isRepeated = (cause: NewCause, i: number) => notesIn(cause).length === 0 && all.slice(0, i).some((other) => shapeOf(other) === shapeOf(cause));
+  return all.filter((cause, i) => !isRepeated(cause, i) && (isNew.has(owner) || citedIn(cause).some((id) => isNew.has(id)))).map((cause) => {
     const cited = citedIn(cause);
     // A group that was copied without the new entity is now complete, unless the original has the same beside it.
     const joined = here.filter((one) => {
       const before = citedIn(one);
-      return before.length > 0 && before.every((id) => cited.includes(id)) && !all.some((other) => other.cause !== cause && shapeOf(other.cause) === shapeOf(one));
+      return before.length > 0 && before.every((id) => cited.includes(id)) && !all.some((other) => other !== cause && shapeOf(other) === shapeOf(one));
     });
     const said = new Set(joined.flatMap(notesIn));
-    return { owner, cause: said.size === 0 ? cause : without(cause, said), joins: joined.map(({ id }) => id), shortened };
+    return { owner, cause: said.size === 0 ? cause : without(cause, said), joins: joined.map(({ id }) => id) };
   });
 }
 
-/** A cause as it stands beneath the counterpart of its effect, without what has no counterpart, and how many ANDs in it lost something. */
-function transfer(cause: Cause, effect: Id, counterparts: ReadonlyMap<Id, Id>, newId: () => Id): { cause: NewCause; shortened: number } | undefined {
+/** A cause as it stands beneath the counterpart of its effect, without what has no counterpart. */
+function transfer(cause: Cause, effect: Id, counterparts: ReadonlyMap<Id, Id>, newId: () => Id): NewCause | undefined {
   const notes = cause.notes.map(({ text }) => ({ id: newId(), text }));
-  if (cause.kind === 'unknown') return { cause: { kind: 'unknown', id: newId(), notes }, shortened: 0 };
+  if (cause.kind === 'unknown') return { kind: 'unknown', id: newId(), notes };
   if (cause.kind === 'entity') {
     const entity = counterparts.get(cause.entity);
-    return entity === undefined || entity === effect ? undefined : { cause: { kind: 'entity', id: newId(), entity, notes }, shortened: 0 };
+    return entity === undefined || entity === effect ? undefined : { kind: 'entity', id: newId(), entity, notes };
   }
-  const found = cause.members.flatMap((member) => transfer(member, effect, counterparts, newId) ?? []);
-  const members = found.map((member) => member.cause);
+  const members = cause.members.flatMap((member) => transfer(member, effect, counterparts, newId) ?? []);
   const isShorter = members.length < cause.members.length;
   if (isShorter && members.every((member) => citedIn(member).length === 0)) return undefined;
-  // What is missing in a MAG is a cause that the tree does not name.
-  if (isShorter && cause.kind === 'partly' && !members.some(({ kind }) => kind === 'unknown')) members.push({ kind: 'unknown', id: newId() });
-  return {
-    cause: { kind: cause.kind, id: newId(), members, notes },
-    shortened: found.reduce((sum, { shortened }) => sum + shortened, Number(isShorter && cause.kind === 'all of')),
-  };
+  // What is missing in a group is a cause that the tree does not name.
+  if (isShorter && !members.some(({ kind }) => kind === 'unknown')) members.push({ kind: 'unknown', id: newId() });
+  return { kind: cause.kind, id: newId(), members, notes };
 }
 
 function citedIn(cause: Cause | NewCause): Id[] {
@@ -179,8 +172,8 @@ function shapeOf(cause: Cause | NewCause): string {
   return cause.kind === 'all of' && members.length === 1 ? members[0]! : `${cause.kind}(${members.join()})`;
 }
 
-function notesIn(cause: Cause): string[] {
-  return [...cause.notes.map(({ text }) => text), ...('members' in cause ? cause.members.flatMap(notesIn) : [])];
+function notesIn(cause: Cause | NewCause): string[] {
+  return [...(cause.notes ?? []).map(({ text }) => text), ...('members' in cause ? cause.members.flatMap(notesIn) : [])];
 }
 
 function without(cause: NewCause, said: ReadonlySet<string>): NewCause {

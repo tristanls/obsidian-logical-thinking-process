@@ -31,7 +31,7 @@ export function Focus({ entity, named, history, unkept, onRun, onInject, onFollo
   onInject: (on: Id, assumption: Id, text: string) => boolean;
   onFollow: TreeProps['onFollow'];
   onWrite: (writing: Writing) => void;
-  /** Adds a `?` to the causes of an effect or to a MAG. */
+  /** Adds a `?` to the causes of an effect or to a group. */
   onUnknown: (owner: Id) => void;
   /** Opens the menu for role, state and marks. */
   onMenu: (event: MouseEvent) => void;
@@ -147,7 +147,7 @@ function Causes({ causes, assumed, onWrite, onUnknown }: { causes: readonly Caus
         <h3>{isAll ? 'AND: all of these together' : 'MAG: each contributes a part'}</h3>
         <Causes causes={cause.members} assumed={assumed} onWrite={onWrite} onUnknown={onUnknown} />
         <Add onTap={() => onWrite({ kind: 'entity', causeOf: cause.id })}>Add to this {isAll ? 'AND' : 'MAG'}</Add>
-        {!isAll && <AddUnknown causes={cause.members} onTap={() => onUnknown(cause.id)} />}
+        <AddUnknown causes={cause.members} onTap={() => onUnknown(cause.id)} />
       </div>
     );
   };

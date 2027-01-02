@@ -232,6 +232,14 @@ The `?` stays in the drawing until the choice is made again or the `?` is delete
 
 ![A question mark is added beneath an entity](tutorial/unknown-cause.gif)
 
+Causes joined by AND or MAG can be incomplete too.
+Suppose that orders for Saturday and baking on the day of pickup are not yet enough to fill the oven, but what else it takes is not known.
+Right-click the oval and choose **Causes not yet considered (?)**: the `?` is then needed together with the two.
+
+If only one of the causes is known, select it and press Ctrl/Cmd+G for AND or `M` for MAG, and the `?` is added to it.
+
+![A question mark is added to causes joined by AND](tutorial/unknown-in-and.gif)
+
 ### Go through the questions
 
 Press `Q` for a list of what is unfinished or doubtful.

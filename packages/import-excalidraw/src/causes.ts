@@ -75,7 +75,7 @@ export function addCauses(
       } else if (
         run(mark.id, {
           name: 'groupCauses',
-          args: mark.kind === 'all of' ? { kind: 'all of', group, causes } : { kind: 'partly', group, causes, unknown: unknownUnder(mark) },
+          args: { kind: mark.kind, group, causes, unknown: unknownUnder(mark) },
         })
       ) {
         for (const { arrow } of inside) if (standing.has(arrow)) standing.set(arrow, group);

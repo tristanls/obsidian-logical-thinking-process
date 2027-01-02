@@ -64,7 +64,6 @@ export function connect(tree: Tree, from: Id, to: Part, newId: NewId): Planned {
   }
   if (owner !== undefined) return plan(tree, { name: 'addCause', args: { id: newId(), owner, entity: from } });
   if (isNecessity(tree.kind)) return { refused: ALL_NEEDED };
-  if (findCause(tree, to.id)?.cause.kind === 'unknown') return { refused: 'A ? cannot be needed together with a known cause.' };
   return plan(tree, { name: 'addJointCause', args: { id: newId(), entity: from, with: to.id, group: newId() } });
 }
 
@@ -147,7 +146,7 @@ export function reconnect(tree: Tree, cause: Id, end: 'cause' | 'effect', to: Pa
 }
 
 /** The selected causes, if they stand side by side; an entity counts as the cause that cites it. */
-function sideBySide(tree: Tree, parts: readonly Part[], atLeast: number): { list: List; causes: Id[] } | { refused: string } {
+function sideBySide(tree: Tree, parts: readonly Part[]): { list: List; causes: Id[] } | { refused: string } {
   const causes = parts.filter(({ kind }) => kind === 'cause' || kind === 'mark').map(({ id }) => id);
   const entities = parts.filter(({ kind }) => kind === 'entity').map(({ id }) => id);
   const fitting = listsOf(tree).flatMap((list) => {
@@ -156,27 +155,26 @@ function sideBySide(tree: Tree, parts: readonly Part[], atLeast: number): { list
       causes.every((id) => chosen.some((cause) => cause.id === id)) &&
       // A box drawn around causes may well take in their effect.
       entities.every((id) => id === list.effect.id || chosen.some((cause) => cause.kind === 'entity' && cause.entity === id));
-    return isWhole && chosen.length >= atLeast ? [{ list, causes: chosen.map(({ id }) => id) }] : [];
+    return isWhole && chosen.length > 0 ? [{ list, causes: chosen.map(({ id }) => id) }] : [];
   });
   if (fitting.length > 1) return { refused: 'These are causes of several effects. Select the arrows instead.' };
-  return fitting[0] ?? { refused: `Select ${atLeast > 1 ? 'several causes' : 'one or more causes'} of one effect.` };
+  return fitting[0] ?? { refused: 'Select one or more causes of one effect.' };
 }
 
 export function joinWithAnd(tree: Tree, parts: readonly Part[], newId: NewId): Planned {
   if (isNecessity(tree.kind)) return { refused: ALL_NEEDED };
-  const found = sideBySide(tree, parts, 2);
+  const found = sideBySide(tree, parts);
   if ('refused' in found) return found;
   const { list, causes } = found;
-  if (list.kind === 'all of') return { refused: 'These causes are joined with AND already.' };
-  if (list.causes.some(({ id, kind }) => kind === 'unknown' && causes.includes(id))) {
-    return { refused: 'A ? cannot be needed together with a known cause.' };
-  }
-  return plan(tree, { name: 'groupCauses', args: { kind: 'all of', group: newId(), causes } });
+  const alone = causes.length === 1 ? list.causes.find(({ id }) => id === causes[0])?.kind : undefined;
+  if (list.kind === 'all of' || alone === 'all of') return { refused: 'These causes are joined with AND already.' };
+  if (alone === 'unknown') return { refused: 'A ? alone is needed together with nothing. Select a known cause as well.' };
+  return plan(tree, { name: 'groupCauses', args: { kind: 'all of', group: newId(), causes, unknown: newId() } });
 }
 
 export function joinWithMag(tree: Tree, parts: readonly Part[], newId: NewId): Planned {
   if (isNecessity(tree.kind)) return { refused: ALL_NEEDED };
-  const found = sideBySide(tree, parts, 1);
+  const found = sideBySide(tree, parts);
   if ('refused' in found) return found;
   const { list, causes } = found;
   const isPartly = causes.length === 1 && list.causes.some(({ id, kind }) => id === causes[0] && kind === 'partly');
@@ -190,7 +188,7 @@ export function separate(tree: Tree, parts: readonly Part[]): Planned {
   const groups = parts.filter(({ kind, id }) => kind === 'mark' || (kind === 'cause' && 'members' in (findCause(tree, id)?.cause ?? {})));
   if (groups.length > 1) return { refused: 'Select one group.' };
   if (groups[0] !== undefined) return plan(tree, { name: 'separateCauses', args: { group: groups[0].id } });
-  const found = sideBySide(tree, parts, 1);
+  const found = sideBySide(tree, parts);
   if ('refused' in found) return found;
   if (found.list.kind === 'independent') return { refused: 'These causes are not joined.' };
   return plan(tree, { name: 'separateCauses', args: { group: found.list.owner } });

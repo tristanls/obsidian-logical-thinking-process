@@ -11,7 +11,7 @@ export function addCause(draft: Draft, args: { id: Id; owner: Id; entity: Id }):
   insert(draft, args.owner, { kind: 'entity', id: draft.claim(args.id), entity, notes: [], unread: [] });
 }
 
-/** Adds a `?` beside the causes of an effect, or as a member of a `partly`. */
+/** Adds a `?` beside the causes of an effect, or as a member of a group. */
 export function addUnknown(draft: Draft, args: { id: Id; owner: Id }): void {
   sufficiencyOnly(draft);
   insert(draft, args.owner, { kind: 'unknown', id: draft.claim(args.id), notes: [], unread: [] });
@@ -23,7 +23,6 @@ export function addJointCause(draft: Draft, args: { id: Id; entity: Id; with: Id
   const entity = draft.citable(args.entity);
   const { cause, siblings, effect } = draft.cause(args.with);
   if (entity === effect.id) refuse('own cause');
-  if (cause.kind === 'unknown') refuse('not allowed');
   if (cause.kind === 'entity' && cause.entity === entity) refuse('already there');
   siblings[siblings.indexOf(cause)] = {
     kind: 'all of',
@@ -35,24 +34,27 @@ export function addJointCause(draft: Draft, args: { id: Id; entity: Id; with: Id
 }
 
 /** Causes that still stand side by side become one group, where the first of them stood. */
-export type GroupCauses =
-  | { kind: 'all of'; group: Id; causes: Id[] }
-  /** `unknown` is the ID of the `?` that joins a cause which would be alone in the group. */
-  | { kind: 'partly'; group: Id; causes: Id[]; unknown: Id };
+export interface GroupCauses {
+  kind: Group['kind'];
+  group: Id;
+  causes: Id[];
+  /** The ID of the `?` that joins a cause which would be alone in the group. */
+  unknown: Id;
+}
 
 export function groupCauses(draft: Draft, args: GroupCauses): void {
   sufficiencyOnly(draft);
   const first = args.causes.map((id) => draft.findCause(id)).find((found) => found !== undefined) ?? refuse('gone');
   const { siblings, owner } = first;
   const members = siblings.filter(({ id }) => args.causes.includes(id));
-  if (args.kind === 'all of') {
-    if (members.length < 2) refuse('gone');
-    if (members.some(({ kind }) => kind === 'unknown')) refuse('not allowed');
+  if (args.kind === 'all of' && members.length === 1) {
+    if (args.causes.length > 1) refuse('gone');
+    if (members[0]!.kind === 'unknown') refuse('not allowed');
   }
   const group: Group = { kind: args.kind, id: draft.claim(args.group), members, notes: [], unread: [] };
   siblings.splice(siblings.indexOf(members[0]!), 1, group);
   remove(siblings, (cause) => members.includes(cause));
-  if (args.kind === 'partly' && members.length === 1 && members[0]!.kind !== 'unknown') {
+  if (members.length === 1 && members[0]!.kind !== 'unknown') {
     members.push({ kind: 'unknown', id: draft.claim(args.unknown), notes: [], unread: [] });
   }
   settle(draft, owner);
@@ -63,9 +65,6 @@ export function separateCauses(draft: Draft, args: { group: Id }): void {
   const { cause: group, siblings, owner, effect } = draft.cause(args.group);
   if (!('members' in group)) return refuse('not allowed');
   const above = owner === effect.id ? effect : draft.cause(owner).cause;
-  if ('kind' in above && above.kind === 'all of' && group.members.some(({ kind }) => kind === 'unknown')) {
-    refuse('not allowed');
-  }
   const index = siblings.indexOf(group);
   siblings.splice(index, 1);
   spread(siblings, index, group.members);
@@ -145,9 +144,7 @@ function built(draft: Draft, added: NewCause): Cause | undefined {
   const group: Group = { kind: added.kind, id, members: [], ...said };
   for (const member of added.members) {
     const cause = built(draft, member);
-    if (cause === undefined) continue;
-    if (group.kind === 'all of' && cause.kind === 'unknown') refuse('not allowed');
-    spread(group.members, group.members.length, [cause]);
+    if (cause !== undefined) spread(group.members, group.members.length, [cause]);
   }
   const [only, ...others] = group.members;
   if (only === undefined || group.kind === 'partly' || others.length > 0) return only && group;
@@ -174,7 +171,6 @@ function insert(draft: Draft, owner: Id, cause: Cause): void {
   }
   const { cause: group, effect } = draft.cause(owner);
   if (!('members' in group)) return refuse('not allowed');
-  if (group.kind === 'all of' && cause.kind === 'unknown') refuse('not allowed');
   check(group.members, cause, effect);
   group.members.push(cause);
 }

@@ -149,10 +149,10 @@ export function forNotes(notes: readonly FreeNote[], entities: readonly Entity[]
   ];
 }
 
-/** What can be said of a group by its mark; an AND has no room for a `?`. */
+/** What can be said of a group by its mark. */
 export function forGroup(tree: Tree, group: Id): Choice[] {
   const cause = findCause(tree, group)?.cause;
-  return [noteOn([group]), ...(cause?.kind === 'partly' ? [unknownIn(group, cause.members)] : [])];
+  return [noteOn([group]), ...(cause !== undefined && 'members' in cause ? [unknownIn(group, cause.members)] : [])];
 }
 
 /** What can be done with areas and boundaries; what stands in them stays as it is. */

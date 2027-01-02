@@ -175,7 +175,7 @@ On a phone, a tree opens on one entity, with its effects above it and its causes
 | Write down or break an assumption in an Evaporating Cloud | Tap the number of assumptions beneath the requirement or conflict |
 | Add a cause or effect | Tap **Add an effect** above the entity, or **Add a cause** below it, and type; an entity that is in the tree already can be chosen instead |
 | Add a cause to a group | Tap **Add to this AND** or **Add to this MAG** |
-| Say that causes are not yet considered | Tap **Add a ?** beneath the causes or in a MAG |
+| Say that causes are not yet considered | Tap **Add a ?** beneath the causes or in an AND or MAG |
 | Dismiss a question | Tap **Dismiss** beneath it in **Questions**; **Ask again** at the entity brings it back |
 | Set reservations, owner, due date, links or relations to other trees | Tap **Details** |
 | Remove a reservation | Tap **Remove** beside it in **Details** or **Questions** |
@@ -205,8 +205,8 @@ If the note changes elsewhere in the meantime, both changes are kept, and the pl
 | Add an effect to a cause | Release the arrow on the empty canvas |
 | Move an arrow | Select it and drag one of its ends |
 | Select several | Shift+click, or drag a box around them |
-| Join causes | Select them and press Ctrl/Cmd+G for AND, or `M` for MAG; `M` on a single cause adds a `?` |
-| Say that causes are not yet considered | Right-click the effect or a MAG and choose **Causes not yet considered (?)**; choose it again to take the `?` away |
+| Join causes | Select them and press Ctrl/Cmd+G for AND, or `M` for MAG; a single cause also gets a `?` |
+| Say that causes are not yet considered | Right-click the effect, an AND or a MAG and choose **Causes not yet considered (?)**; choose it again to take the `?` away |
 | Separate a group | Select it and press Ctrl/Cmd+Shift+G |
 | Add a note | Press `N`; it is about whatever is selected |
 | Change which entities a note is about | Select the note and the entities, right-click one of them and choose **Add to this note** or **Take out of this note** |
