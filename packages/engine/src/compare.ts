@@ -17,7 +17,9 @@ export type What =
   | 'draft'
   | 'finished'
   | 'critical cause'
-  | 'not critical';
+  | 'not critical'
+  | 'schwerpunkt'
+  | 'not schwerpunkt';
 
 /** What became of an entity, which is on the canvas of one of the trees at least. */
 export interface EntityChange {
@@ -133,6 +135,7 @@ function whatBecame(before: Seen, after: Seen): What[] {
     ...(is.role === was.role ? [] : ['role' as const]),
     ...(is.draft === was.draft ? [] : [is.draft ? 'draft' as const : 'finished' as const]),
     ...(is.criticalCause === was.criticalCause ? [] : [is.criticalCause ? 'critical cause' as const : 'not critical' as const]),
+    ...(is.schwerpunkt === was.schwerpunkt ? [] : [is.schwerpunkt ? 'schwerpunkt' as const : 'not schwerpunkt' as const]),
   ];
 }
 

@@ -12,6 +12,7 @@ export interface Attached {
 }
 
 const CRITICAL_CAUSE = '(Critical Cause)';
+const SCHWERPUNKT = '(Schwerpunkt)';
 
 /**
  * A text belongs to the nearest box or region within this distance.
@@ -51,9 +52,12 @@ export function addLoose(
     if (text.kind !== 'text') continue;
     const says = text.text.trim();
     if (says === 'MAG' && banners.some((banner) => gap(text, banner) === 0)) continue;
-    if (says === CRITICAL_CAUSE) {
+    if (says === CRITICAL_CAUSE || says === SCHWERPUNKT) {
       const box = nearest(text, boxes, (one) => one);
-      const isMarked = box && run({ name: 'setCriticalCause', args: { entity: entityOf.get(box.id)!, criticalCause: true } });
+      const entities = box ? [entityOf.get(box.id)!] : [];
+      const isMarked = box && run(says === SCHWERPUNKT
+        ? { name: 'setSchwerpunkt', args: { entities, schwerpunkt: true } }
+        : { name: 'setCriticalCauses', args: { entities, criticalCause: true } });
       if (!isMarked) left.push(text.id);
       continue;
     }

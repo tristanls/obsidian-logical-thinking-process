@@ -267,9 +267,9 @@ export function labelOf({ kind }: Pick<Tree, 'kind'>, { role, number, text }: En
   return `${number} ${text}${ending === undefined ? '' : `\n(${ending})`}`;
 }
 
-/** What the drawing says in small print beneath the text, except for the owner, who is nobody else's concern; a critical cause has a line of its own, by which the importer knows it. */
+/** What the drawing says in small print beneath the text, except for the owner, who is nobody else's concern; a critical cause and a Schwerpunkt have a line of their own, by which the importer knows them. */
 function smallPrint(tree: Tree, entity: Entity): string[] {
-  const { role, state, draft, criticalCause, system, due, reservations } = entity;
+  const { role, state, draft, criticalCause, schwerpunkt, system, due, reservations } = entity;
   const isMet = isMarkedMet(tree, entity);
   // An obstacle can be overcome without anyone saying so.
   const value = state?.value ?? (isMet ? 'holds' : undefined);
@@ -281,7 +281,7 @@ function smallPrint(tree: Tree, entity: Entity): string[] {
     ...reservations.map((reservation) => `reservation: ${reservation}`),
     ...relationsOf(entity).map(({ word, to }) => `${word} ${to.file} ${to.number}`),
   ];
-  return [...(criticalCause ? ['(Critical Cause)'] : []), ...(others.length === 0 ? [] : [others.join(' · ')])];
+  return [...(criticalCause ? ['(Critical Cause)'] : []), ...(schwerpunkt ? ['(Schwerpunkt)'] : []), ...(others.length === 0 ? [] : [others.join(' · ')])];
 }
 
 /** Whether an entity is marked as met or overcome, which only trees do that ask what is needed. */
@@ -308,7 +308,7 @@ function addBox(board: Board, tree: Tree, entity: Entity, area: Area, { text, sm
   const isSign = id === undefined;
   const group = isSign || isDropped || small.length > 0 ? board.newGroup() : {};
   const style: Style = {
-    ...OF_ROLES[entity.role ?? 'none'], ...(entity.criticalCause && { strokeWidth: THICK }), ...(isMet && { backgroundColor: MET }),
+    ...OF_ROLES[entity.role ?? 'none'], ...((entity.criticalCause || entity.schwerpunkt) && { strokeWidth: THICK }), ...(isMet && { backgroundColor: MET }),
     ...((entity.draft || entity.system !== undefined) && { strokeStyle: 'dashed' }), opacity, ...group,
   };
   const size = isSign ? SIZE.sign : SIZE.text;

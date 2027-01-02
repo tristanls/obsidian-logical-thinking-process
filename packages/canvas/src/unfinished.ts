@@ -5,14 +5,14 @@ const KINDS = Object.keys({
   'repeated number': 0, 'repeated note number': 0,
   'no conflict': 0, 'no assumption': 0, 'unbroken conflict': 0, 'breaks nothing': 0,
   'open obstacle': 0, 'unknown cause': 0, draft: 0, reservation: 0, 'mutual causes': 0, 'mutual requirements': 0,
-  'many goals': 0, 'many success factors': 0, 'many objectives': 0, 'out of reach': 0, 'met without': 0, 'serves nothing': 0, 'no obstacle': 0,
+  'many goals': 0, 'many success factors': 0, 'many objectives': 0, 'many schwerpunkte': 0, 'out of reach': 0, 'met without': 0, 'serves nothing': 0, 'no obstacle': 0,
   'causes lost': 0, 'no critical cause': 0, 'many critical causes': 0, 'no desired effect': 0, mirror: 0,
   'violates nothing': 0, violation: 0, 'satisfies nothing': 0, satisfaction: 0,
   'joined ideas': 0, 'missing solution': 0, 'worded as action': 0,
 } satisfies Record<Question['kind'], 0>) as Question['kind'][];
 
 /** The kinds that are about a number of entities, and not about how they relate. */
-const LISTED: readonly Question['kind'][] = ['many critical causes', 'many goals', 'many success factors', 'many objectives'];
+const LISTED: readonly Question['kind'][] = ['many critical causes', 'many goals', 'many success factors', 'many objectives', 'many schwerpunkte'];
 
 /** A place in the tree where something is unfinished. */
 export interface Item {

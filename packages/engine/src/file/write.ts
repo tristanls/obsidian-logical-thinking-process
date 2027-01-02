@@ -117,6 +117,7 @@ function writeEntity(entity: Entity, wordFor: (cause: Cause) => string, numberOf
     'conflicts with': related('conflicts with', entity.conflictsWith, numberOf),
     draft: entity.draft ? [item('draft')] : [],
     'critical cause': entity.criticalCause ? [item('critical cause')] : [],
+    schwerpunkt: entity.schwerpunkt ? [item('schwerpunkt')] : [],
     system: entity.system === undefined ? [] : [item(`system ${entity.system}`)],
     'serves more': entity.servesMore ? [item('serves more')] : [],
     owner: entity.owner === undefined ? [] : [item(`owner ${entity.owner}`)],

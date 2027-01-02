@@ -2,7 +2,7 @@ import { Handle, Position } from '@xyflow/react';
 import type { Node, NodeProps } from '@xyflow/react';
 import { useMemo } from 'react';
 import type { CSSProperties } from 'react';
-import type { Entity, Fill, FreeNote, Look, State, TreeKind } from '@ltp/engine';
+import type { Entity, Fill, FreeNote, Id, Look, State, TreeKind } from '@ltp/engine';
 import type { Actions } from './actions.ts';
 import { HEIGHT, widthOf } from './drawing.ts';
 import type { Shape } from './drawing.ts';
@@ -24,6 +24,8 @@ export type ShapeNode = Node<
     kind: TreeKind;
     /** What other trees say of the entity. */
     named: readonly Named[] | undefined;
+    /** Every Schwerpunkt of the tree, if this is one. */
+    rivals: readonly Id[] | undefined;
     /** The entity or free note of which the shape is an appearance. */
     entity: Entity | undefined;
     note: FreeNote | undefined;
@@ -72,7 +74,7 @@ export const fadedClass = (isFaded: boolean) => (isFaded ? 'ltp-faded' : '');
 
 const SIDES = ['top', 'right', 'bottom', 'left'];
 
-export function EntityView({ selected, height = HEIGHT, data: { shape, kind, entity, named, state: value, isProvisional, typing, isTarget, covered, isSource, change, tone, isFaded, actions } }: Props) {
+export function EntityView({ selected, height = HEIGHT, data: { shape, kind, entity, named, rivals, state: value, isProvisional, typing, isTarget, covered, isSource, change, tone, isFaded, actions } }: Props) {
   if (entity === undefined) return null;
   const { id, number, text } = entity;
   const marks = `${selected ? 'ltp-selected' : ''} ${isTarget ? 'ltp-target' : ''} ${covered} ${toneClass(tone)} ${fadedClass(isFaded)}`;
@@ -83,7 +85,7 @@ export function EntityView({ selected, height = HEIGHT, data: { shape, kind, ent
       <NumberOf entity={entity} isProvisional={isProvisional} />
       {change?.was !== undefined && <div className="ltp-was">{change.was}</div>}
       {typing === undefined ? <div className="ltp-text">{text}</div> : <Editor text={typing} label={`Text of ${number}`} actions={actions} />}
-      <Said kind={kind} entity={entity} named={named} onFollow={actions.follow} />
+      <Said kind={kind} entity={entity} rivals={rivals} named={named} onFollow={actions.follow} />
       {isSource && SIDES.map((side) => (
         <div key={side} className={`ltp-edge ltp-edge-${side} nodrag nopan`} onPointerDown={(event) => actions.hold(event, { kind: 'new', from: id, fixed })} />
       ))}

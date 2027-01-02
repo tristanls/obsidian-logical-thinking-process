@@ -93,6 +93,9 @@ export function forEntities(tree: Tree, entities: readonly Entity[], today: stri
     ...(tree.kind === 'crt'
       ? [mark('Critical cause', ({ criticalCause }) => criticalCause, (of, criticalCause) => ({ name: 'setCriticalCauses', args: { entities: idsOf(of), criticalCause } }))]
       : []),
+    ...(tree.kind === 'frt' && entities.every(({ role }) => role === 'INJECTION')
+      ? [mark('Schwerpunkt', ({ schwerpunkt }) => schwerpunkt, (of, schwerpunkt) => ({ name: 'setSchwerpunkt', args: { entities: idsOf(of), schwerpunkt } }))]
+      : []),
     ...(tree.kind === 'goal'
       ? [mark('Also serves something not shown', ({ servesMore }) => servesMore, (of, servesMore) => ({ name: 'setServesMore', args: { entities: idsOf(of), servesMore } }))]
       : []),

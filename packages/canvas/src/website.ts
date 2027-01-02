@@ -129,8 +129,8 @@ ${details.toString()}
 function published({ kind, title, entities, archive, notes, positions, curves }: Tree): Tree {
   return emptyTree({
     kind, title, notes, positions, curves,
-    entities: entities.map(({ id, number, text, role, state, sameAs, mirrors, violates, satisfies, conflictsWith, draft, criticalCause, system, servesMore, links, causes, notes }) => blank({
-      id, number, text, sameAs, mirrors, violates, satisfies, conflictsWith, draft, criticalCause, servesMore, links, causes, notes,
+    entities: entities.map(({ id, number, text, role, state, sameAs, mirrors, violates, satisfies, conflictsWith, draft, criticalCause, schwerpunkt, system, servesMore, links, causes, notes }) => blank({
+      id, number, text, sameAs, mirrors, violates, satisfies, conflictsWith, draft, criticalCause, schwerpunkt, servesMore, links, causes, notes,
       ...(role && { role }), ...(system !== undefined && { system }), ...(state && { state: { value: state.value, ...(state.date !== undefined && { date: state.date }) } }),
     })),
     archive: archive.map(({ id, number, role, state }) => blank({ id, number, text: '', ...(role && { role }), ...(state && { state: { value: state.value } }) })),
@@ -181,19 +181,20 @@ function layOut(tree: Tree, entity: Entity, { side }: Placed, covered: ReadonlyS
 }
 
 /** The width of the outline of a box, which is a part of its size. */
-const inkOf = ({ role, criticalCause }: Entity) => (criticalCause ? 4 : role === 'GOAL' || role === 'OBJECTIVE' ? 3 : role === 'OBSTACLE' ? 3 : 1.5);
+const inkOf = ({ role, criticalCause, schwerpunkt }: Entity) => (criticalCause || schwerpunkt ? 4 : role === 'GOAL' || role === 'OBJECTIVE' ? 3 : role === 'OBSTACLE' ? 3 : 1.5);
 
 const isMet = (tree: Tree, entity: Entity) => isNecessity(tree.kind) && stateOf(tree, entity) === 'holds';
 const nameIn = (tree: Tree, entity: Entity) => `${isMet(tree, entity) ? '✓ ' : ''}${entity.role === undefined ? '' : `${entity.role} `}${entity.number}`;
 
 /** What is said about an entity beneath its text. */
 function smallPrint({ kind }: Tree, entity: Entity): string[] {
-  const { role, state, draft, criticalCause, system } = entity;
+  const { role, state, draft, criticalCause, schwerpunkt, system } = entity;
   return [
     ...(system === undefined ? [] : [system]),
     ...(state === undefined ? [] : [[nameOfState(kind, role, state.value), state.date].filter(Boolean).join(' ')]),
     ...(draft ? ['draft'] : []),
     ...(criticalCause ? ['critical cause'] : []),
+    ...(schwerpunkt ? ['Schwerpunkt'] : []),
     ...relationsOf(entity).map(({ word, to }) => `${word} ${to.file} ${to.number}`),
   ];
 }

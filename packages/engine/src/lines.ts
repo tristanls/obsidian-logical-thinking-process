@@ -2,7 +2,7 @@ import type { Assumption, Cause, Entity, Id, Relation } from './model.ts';
 
 /** What can be said beneath an entity, in the order it is written. */
 export const ORDER = [
-  'state', 'same as', 'mirrors', 'violates', 'satisfies', 'conflicts with', 'draft', 'critical cause', 'system', 'serves more',
+  'state', 'same as', 'mirrors', 'violates', 'satisfies', 'conflicts with', 'draft', 'critical cause', 'schwerpunkt', 'system', 'serves more',
   'owner', 'due', 'link', 'reservation', 'dismissed', 'cause', 'note',
 ] as const;
 
@@ -20,6 +20,7 @@ export function linesOfEntity(entity: Entity): string[] {
     'conflicts with': ids(entity.conflictsWith),
     draft: entity.draft ? ['draft'] : [],
     'critical cause': entity.criticalCause ? ['critical cause'] : [],
+    schwerpunkt: entity.schwerpunkt ? ['schwerpunkt'] : [],
     system: entity.system === undefined ? [] : ['system'],
     'serves more': entity.servesMore ? ['serves more'] : [],
     owner: entity.owner === undefined ? [] : ['owner'],

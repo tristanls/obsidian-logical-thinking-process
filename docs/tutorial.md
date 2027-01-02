@@ -356,6 +356,13 @@ Draw this arrow back down to close a [loop](#close-a-loop): it has a plus, becau
 
 ![An arrow is drawn down to an earlier effect, and the arrow that leads back has a plus](tutorial/positive-loop.gif)
 
+With several changes at hand, say on which one the effort is concentrated: the Schwerpunkt.
+Right-click that injection and choose **Schwerpunkt**; it gets a thick border.
+A tree should have only one.
+If you mark a second, both say so in red and are listed in **Questions**, until you choose the mark again at one of them to take it away.
+
+![A second injection is marked as the Schwerpunkt, and both boxes say so in red](tutorial/schwerpunkt.gif)
+
 Some changes are not yours to make.
 Right-click such an injection, choose **Of another system…** and type whose it is.
 The injection gets a dashed border and that name.

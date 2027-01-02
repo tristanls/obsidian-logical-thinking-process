@@ -92,10 +92,10 @@ function partOf(kind: TreeKind, entities: readonly Entity[], update: ReadonlySet
   const isWhole = (cause: Cause) => cited([cause]).every((id) => shown.has(id));
   const has = (cause: Cause) => cited([cause]).some((id) => shown.has(id));
   return entities.filter(({ id }) => shown.has(id)).map((entity): Entity => {
-    const { id, number, role, text, state, draft, criticalCause, system, servesMore, causes, conflictsWith } = entity;
+    const { id, number, role, text, state, draft, criticalCause, schwerpunkt, system, servesMore, causes, conflictsWith } = entity;
     const leadsOn = entities.some((effect) => effect.causes.some((cause) => cited([cause]).includes(id) && !(shown.has(effect.id) && isWhole(cause))));
     return {
-      id, number, text, draft, criticalCause, servesMore: servesMore || leadsOn,
+      id, number, text, draft, criticalCause, schwerpunkt, servesMore: servesMore || leadsOn,
       ...(role && { role }), ...(system !== undefined && { system }),
       ...(state && { state: { value: state.value, ...(state.date !== undefined && { date: state.date }) } }),
       causes: causes.filter((cause) => isWhole(cause) && (has(cause) || update.has(id))).map(withoutNotes),
@@ -171,7 +171,7 @@ function placesOf({ before, after }: Comparison, part: readonly Entity[]): Posit
 }
 
 const linesIn = (text: string) => linesOf(text, TEXT.letters) * TEXT.line;
-const heightOf = ({ text, state, criticalCause, draft, system }: Entity) => linesIn(text) + TEXT.other + (state !== undefined || criticalCause || draft || system !== undefined ? TEXT.said : 0);
+const heightOf = ({ text, state, criticalCause, schwerpunkt, draft, system }: Entity) => linesIn(text) + TEXT.other + (state !== undefined || criticalCause || schwerpunkt || draft || system !== undefined ? TEXT.said : 0);
 
 /** Moves down what stands beneath a box that shows its earlier wording too, as far as the box is higher for it. */
 function makeRoom(tree: Tree, { entities }: Marks): Tree {

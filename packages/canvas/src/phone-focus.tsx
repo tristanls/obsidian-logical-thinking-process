@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
-import { isNecessity, stateOf } from '@ltp/engine';
+import { isNecessity, schwerpunkte, stateOf } from '@ltp/engine';
 import type { Cause, Dismissible, Edit, Entity, Id } from '@ltp/engine';
 import { Assumptions, Breaks } from './assumptions.tsx';
 import { isWayOut, linkWith } from './cloud.ts';
@@ -64,7 +64,7 @@ export function Focus({ entity, named, history, unkept, onRun, onInject, onFollo
       <div ref={box} className={`${classesOf(tree.kind, entity, stateOf(tree, entity))} ltp-selected`}>
         <NumberOf entity={entity} isProvisional={!known.has(id)} />
         <div className="ltp-text">{entity.text}</div>
-        <Said kind={tree.kind} entity={entity} named={named} onFollow={onFollow} />
+        <Said kind={tree.kind} entity={entity} rivals={schwerpunkte(tree)} named={named} onFollow={onFollow} />
         <Remarks remarks={remarks} />
         {dismissed.map((question) => (
           <div key={question} className="ltp-dismissed">

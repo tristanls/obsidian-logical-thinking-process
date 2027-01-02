@@ -2,7 +2,7 @@ import { Controls as ViewControls, getViewportForBounds, Panel, ReactFlow, Viewp
 import type { Node, OnEdgesChange, OnNodeDrag, OnNodesChange, ReactFlowInstance, Viewport } from '@xyflow/react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react';
-import { equal, stateOf, USUAL_LOOK } from '@ltp/engine';
+import { equal, schwerpunkte, stateOf, USUAL_LOOK } from '@ltp/engine';
 import type { Area, Color, Curve, Edit, Entity, Fill, Id, Look, Role, Store, TreeKind } from '@ltp/engine';
 import type { Actions } from './actions.ts';
 import { Bends, Drawn } from './bending.tsx';
@@ -909,11 +909,14 @@ export function TreeCanvas({ id, store, onFollow, onOpenTree, onOpen, listNotes,
       if (!('seat' in shape) || shape.seat?.plane !== 'front') continue;
       for (const on of shape.seat.on) covered.set(on, `${covered.get(on) ?? ''} ltp-covered-${edgeOf(shape, drawing.shapes.find((box): box is Placed => box.id === on)!, heights)}`);
     }
+    // A picture also shows what is no longer there, which is no rival.
+    const rivals = marks ? [] : schwerpunkte(tree);
     const dataOf = (shape: Shape): ShapeNode['data'] => {
       const of = 'of' in shape ? shape.of : '';
       const entity = entities.get(of);
       return {
         shape, kind: tree.kind, entity, note: notes.get(of), actions,
+        rivals: entity?.schwerpunkt ? rivals : undefined,
         named: entity && namedBy?.get(entity.number),
         state: entity && stateOf(tree, entity),
         isProvisional: entity !== undefined && !shown.known.has(of),

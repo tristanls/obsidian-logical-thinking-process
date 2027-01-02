@@ -100,6 +100,11 @@ export function setCriticalCauses(draft: Draft, args: { entities: Id[]; critical
   for (const entity of present(draft, args.entities)) setCriticalCause(draft, { entity, criticalCause: args.criticalCause });
 }
 
+/** Says whether the effort is concentrated on the entities; those that are gone are left out. Another Schwerpunkt stays one, because the author is asked which it is. */
+export function setSchwerpunkt(draft: Draft, args: { entities: Id[]; schwerpunkt: boolean }): void {
+  for (const entity of present(draft, args.entities)) draft.entity(entity).schwerpunkt = args.schwerpunkt;
+}
+
 /** Says which system the entities belong to, or that it is the one the tree is about; those that are gone are left out. */
 export function setSystems(draft: Draft, args: { entities: Id[]; system: string | null }): void {
   const system = args.system === null ? null : words(args.system);

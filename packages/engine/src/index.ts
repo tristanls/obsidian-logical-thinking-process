@@ -19,6 +19,6 @@ export { impact } from './impact.ts';
 export type { Impact } from './impact.ts';
 export { loops } from './loops.ts';
 export type { Loop } from './loops.ts';
-export { mirroredNumbers, questions, satisfactions, violations } from './questions.ts';
+export { mirroredNumbers, questions, satisfactions, schwerpunkte, violations } from './questions.ts';
 export type { OtherTrees, Question } from './questions.ts';
 export { isBroken, stateOf } from './support.ts';

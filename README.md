@@ -114,7 +114,8 @@ In the drawing itself:
 | In the drawing | Meaning |
 |---|---|
 | Red, green or blue border | UDE, DE or injection; in an Evaporating Cloud red for a prerequisite and blue for a requirement or injection |
-| Thick border | Critical cause, or the goal or objective |
+| Thick border | Critical cause, Schwerpunkt, or the goal or objective |
+| **Schwerpunkt, one of 2** in red | The tree has more than one Schwerpunkt |
 | Stop sign in front of a box | Obstacle that blocks it |
 | Stop sign behind a box | Obstacle that the box overcomes |
 | Green, with a check mark | In a Goal Tree, Evaporating Cloud or Prerequisite Tree, met or overcome |
@@ -226,6 +227,7 @@ If the note changes elsewhere in the meantime, both changes are kept, and the pl
 | Give a UDE its DE | In the CRT, right-click the UDE and choose **Go to the FRT…**, because a mirror is written there |
 | Say what a UDE violates in a Goal Tree | In the CRT, right-click the UDE and choose **Violates…** |
 | Say what a DE satisfies in a Goal Tree | In the FRT, right-click the DE and choose **Satisfies…** |
+| Name the injection on which the effort is concentrated | In the FRT, right-click it and choose **Schwerpunkt**; choose it again to take the mark away. With more than one, each is marked in red and listed in **Questions** |
 | Say that an injection, or an entity in a Goal Tree, belongs to another system | Right-click it and choose **Of another system…**, or a system that is listed |
 | Say that an entity in a Goal Tree serves more than the tree shows | Right-click it and choose **Also serves something not shown** |
 | Change the system definition of a Goal Tree | Press `S` |

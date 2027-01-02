@@ -75,6 +75,8 @@ export interface Entity {
   conflictsWith: Conflict[];
   draft: boolean;
   criticalCause: boolean;
+  /** The injection of a Future Reality Tree on which the effort is concentrated; more than one is questioned, never refused. */
+  schwerpunkt: boolean;
   /** The system it belongs to, if that is not the one the tree is about. */
   system?: string;
   /** It is also needed for something that the tree does not show. */
@@ -285,6 +287,7 @@ export function entity(fields: Pick<Entity, 'id' | 'number' | 'text'> & Partial<
     conflictsWith: [],
     draft: false,
     criticalCause: false,
+    schwerpunkt: false,
     servesMore: false,
     links: [],
     reservations: [],

@@ -47,6 +47,9 @@ export function writeReport({ crt, frt, restated, unmatched }: Imported, goal?: 
     part('### Critical causes', 'A label lies beside the box.', each(({ tree }, names) =>
       tree.entities.filter(({ criticalCause }) => criticalCause).map((entity) => `${names.entity(entity.id)} ${entity.text}`),
     )),
+    part('### Schwerpunkt', 'A label lies beside the box.', each(({ tree }, names) =>
+      tree.entities.filter(({ schwerpunkt }) => schwerpunkt).map((entity) => `${names.entity(entity.id)} ${entity.text}`),
+    )),
     part('### Dropped', 'The box is crossed out.', each(({ tree }, names) =>
       tree.entities.filter(({ state }) => state?.value === 'dropped').map((entity) => `${names.entity(entity.id)} ${entity.text}`),
     )),

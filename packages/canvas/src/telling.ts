@@ -26,6 +26,8 @@ function wordFor(kind: TreeKind, { after, state }: EntityChange, what: What): st
   if (what === 'role') return after?.role === undefined ? 'without a role' : `now ${after.role}`;
   if (what === 'finished') return 'no longer a draft';
   if (what === 'not critical') return 'no longer a critical cause';
+  if (what === 'schwerpunkt') return 'now the Schwerpunkt';
+  if (what === 'not schwerpunkt') return 'no longer the Schwerpunkt';
   if (what === 'draft') return 'a draft again';
   if (what === 'restored') return 'back from the archive';
   return what;

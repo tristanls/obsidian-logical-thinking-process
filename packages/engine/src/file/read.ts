@@ -356,6 +356,11 @@ class Reader {
       entity.criticalCause = true;
       return { place: 'critical cause', beneath };
     }
+    if (content === 'schwerpunkt') {
+      if (entity.schwerpunkt) return { restated: true, beneath };
+      entity.schwerpunkt = true;
+      return { place: 'schwerpunkt', beneath };
+    }
 
     if (content === 'serves more') {
       if (entity.servesMore) return { restated: true, beneath };

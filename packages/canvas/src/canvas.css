@@ -110,6 +110,7 @@
 .ltp-state-dropped .ltp-text, .ltp-state-not-needed .ltp-text { text-decoration: line-through; }
 .ltp-number { font-size: 13px; font-weight: 600; color: var(--text-muted, #555); }
 .ltp-said { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 10px; margin-top: 4px; font-size: 12px; color: var(--text-muted, #555); }
+.ltp-said .ltp-problem { padding: 0 8px; border-radius: 9px; background: var(--ltp-conflict); color: var(--ltp-box); }
 .ltp-said button { pointer-events: all; cursor: pointer; color: var(--link-color, #27c); text-decoration: underline; }
 
 .ltp-mark {

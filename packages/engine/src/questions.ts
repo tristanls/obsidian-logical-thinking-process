@@ -22,6 +22,8 @@ export type Question =
   /** A UDE with no critical cause beneath it, once the tree has any. */
   | { kind: 'no critical cause'; entity: Id }
   | { kind: 'many critical causes'; entities: Id[] }
+  /** The effort is to be concentrated on several injections, and thus on none. */
+  | { kind: 'many schwerpunkte'; entities: Id[] }
   /** The wording may join two ideas, or a cause and its effect. */
   | { kind: 'joined ideas'; entity: Id }
   /** The wording may state a UDE as the absence of a solution. */
@@ -192,12 +194,19 @@ export function questions(tree: Tree, others: OtherTrees = { trees: [], find: ()
   if (tree.kind === 'crt' && critical.size > MANY_CRITICAL_CAUSES) {
     asked.push({ kind: 'many critical causes', entities: [...critical] });
   }
+  const concentrated = schwerpunkte(tree);
+  if (concentrated.length > 1) asked.push({ kind: 'many schwerpunkte', entities: concentrated });
   if (goals.length > 1) asked.push({ kind: tree.kind === 'goal' ? 'many goals' : 'many objectives', entities: goals.map(({ id }) => id) });
   const wants = current.filter(({ role }) => role === 'PREREQUISITE').map(({ id }) => id);
   if (wants.length > 1 && !current.some(({ conflictsWith }) => conflictsWith.some(({ to }) => place.has(to)))) asked.push({ kind: 'no conflict', entities: wants });
   const factors = current.filter(({ role, system, draft }) => role === 'CSF' && system === undefined && !draft);
   if (factors.length > MANY_SUCCESS_FACTORS) asked.push({ kind: 'many success factors', entities: factors.map(({ id }) => id) });
   return asked;
+}
+
+/** What a Future Reality Tree names as its Schwerpunkt, without what is dropped; there should be one at most. */
+export function schwerpunkte(tree: Tree): Id[] {
+  return tree.kind === 'frt' ? tree.entities.filter((entity) => entity.schwerpunkt && isCurrent(tree, entity)).map(({ id }) => id) : [];
 }
 
 /** Whether anything about the entity still matters. */
